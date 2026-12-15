@@ -27,13 +27,18 @@ If two of these disagree, that is a bug: fix it in the same session.
 ## Principles
 
 - **Local first.** No user data leaves the machine. No telemetry.
+- **Runs on modest hardware.** Every feature works on the modest reference
+  profile in [decision 0002](docs/decisions/0002-local-models-and-modest-hardware.md):
+  8 GB RAM, 4-core CPU, no dedicated GPU. A GPU only makes Wink faster, and
+  Wink still works when no model can run.
 - **English in the repository, any language in the app.** Code, comments,
   docs, commits, pull requests and issues are in English. Every user-facing
   text lives in the translation catalog, never hard-coded.
 - **Measured, not claimed.** Whatever Wink says about its quality comes from
   its own evaluation.
 - **Crafted interface.** The interface is held to a high bar: fluid motion and
-  a strong visual identity of our own. It is never an afterthought.
+  a strong visual identity of our own, smooth on the modest profile too. It is
+  never an afterthought.
 
 ## Working in blocks
 

@@ -7,7 +7,8 @@ Wink is a local, open-source personal news dashboard. You describe who you
 are, each interest becomes a tab (technology, finance, games, pop culture…),
 and Wink brings the news that matter to you into each one. It learns from what
 you keep and what you toss. Everything runs on your own computer with local
-models: your profile never leaves your machine.
+models, including modest ones with 8 GB of RAM and no graphics card: your
+profile never leaves your machine.
 
 ## Status
 
