@@ -20,3 +20,7 @@ See the [roadmap](docs/roadmap.md) for the plan, block by block.
 - [Roadmap](docs/roadmap.md): the plan and where it stands.
 - [Decisions](docs/decisions/README.md): every choice that shaped Wink, and why.
 - [AGENTS.md](AGENTS.md): the rules for everyone who changes this repository.
+
+## License
+
+[MIT](LICENSE).

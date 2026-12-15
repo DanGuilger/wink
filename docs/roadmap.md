@@ -15,7 +15,7 @@ Get the ground ready before any feature.
 - Decide together and record:
   - [x] app stack ([0001](decisions/0001-app-stack.md))
   - [x] local model runtime and minimum hardware ([0002](decisions/0002-local-models-and-modest-hardware.md))
-  - [ ] license
+  - [x] license ([0003](decisions/0003-license.md))
   - [ ] tooling and quality checks
   - [ ] visual identity direction
   - [ ] Wink's tone of voice
