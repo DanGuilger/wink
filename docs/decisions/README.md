@@ -34,3 +34,4 @@ Keep each file short: if it does not fit on one screen, it is two decisions.
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-app-stack.md) | App stack: Python back end, React front end | Accepted |
+| [0002](0002-local-models-and-modest-hardware.md) | Local models: one interface, Ollama by default, built for modest hardware | Accepted |

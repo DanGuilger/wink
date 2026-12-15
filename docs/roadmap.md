@@ -14,7 +14,7 @@ as version `0.N`; block 10 ships as `1.0`.
 Get the ground ready before any feature.
 - Decide together and record:
   - [x] app stack ([0001](decisions/0001-app-stack.md))
-  - [ ] local model runtime and minimum hardware
+  - [x] local model runtime and minimum hardware ([0002](decisions/0002-local-models-and-modest-hardware.md))
   - [ ] license
   - [ ] tooling and quality checks
   - [ ] visual identity direction
@@ -44,8 +44,8 @@ Know how to measure before using AI.
 The local model ranks by relevance and summarizes.
 - Ranking by the local model, a short summary per news item, comparison with
   the block 2 baseline.
-- **Done when:** the local model beats the baseline and processing fits on an
-  ordinary PC.
+- **Done when:** the local model beats the baseline and processing fits the
+  modest hardware profile.
 
 #### Block 4 · Feedback · `0.4`
 The profile learns from you.
