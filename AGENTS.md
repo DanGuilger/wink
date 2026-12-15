@@ -32,6 +32,8 @@ If two of these disagree, that is a bug: fix it in the same session.
   text lives in the translation catalog, never hard-coded.
 - **Measured, not claimed.** Whatever Wink says about its quality comes from
   its own evaluation.
+- **Crafted interface.** The interface is held to a high bar: fluid motion and
+  a strong visual identity of our own. It is never an afterthought.
 
 ## Working in blocks
 
