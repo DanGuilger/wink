@@ -17,8 +17,9 @@ Get the ground ready before any feature.
   - [x] local model runtime and minimum hardware ([0002](decisions/0002-local-models-and-modest-hardware.md))
   - [x] license ([0003](decisions/0003-license.md))
   - [x] tooling and quality checks ([0004](decisions/0004-tooling-and-quality-checks.md))
-  - [ ] visual identity direction
-  - [ ] Wink's tone of voice
+  - [ ] brand book, built from the foundations up, one step at a time:
+    personality, color, typography, shape and spacing, the pigeon, motion,
+    voice and tone
 - Repository rules (`AGENTS.md`), roadmap, decision log.
 - CI on Windows and Linux, and an app skeleton that opens.
 - **Done when:** every decision above is recorded, the skeleton opens with one
