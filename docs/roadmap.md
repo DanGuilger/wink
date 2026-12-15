@@ -12,8 +12,13 @@ as version `0.N`; block 10 ships as `1.0`.
 
 #### Block 0 · Foundation
 Get the ground ready before any feature.
-- Decide together and record: app stack, local model runtime and minimum
-  hardware, license, visual identity direction, Wink's tone of voice.
+- Decide together and record:
+  - [x] app stack ([0001](decisions/0001-app-stack.md))
+  - [ ] local model runtime and minimum hardware
+  - [ ] license
+  - [ ] tooling and quality checks
+  - [ ] visual identity direction
+  - [ ] Wink's tone of voice
 - Repository rules (`AGENTS.md`), roadmap, decision log.
 - CI on Windows and Linux, and an app skeleton that opens.
 - **Done when:** every decision above is recorded, the skeleton opens with one
