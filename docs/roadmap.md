@@ -16,7 +16,7 @@ Get the ground ready before any feature.
   - [x] app stack ([0001](decisions/0001-app-stack.md))
   - [x] local model runtime and minimum hardware ([0002](decisions/0002-local-models-and-modest-hardware.md))
   - [x] license ([0003](decisions/0003-license.md))
-  - [ ] tooling and quality checks
+  - [x] tooling and quality checks ([0004](decisions/0004-tooling-and-quality-checks.md))
   - [ ] visual identity direction
   - [ ] Wink's tone of voice
 - Repository rules (`AGENTS.md`), roadmap, decision log.

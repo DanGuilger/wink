@@ -106,4 +106,8 @@ Mandatory before any coding session ends:
 
 - Tests and CI on Windows and Linux from the first line of code.
 - Tests never touch the network or a real model.
-- The exact tools are recorded as a decision in block 0.
+- Run `pnpm check` and `pnpm test` before every commit (both arrive with the
+  app skeleton in block 0). The tools behind them are in
+  [decision 0004](docs/decisions/0004-tooling-and-quality-checks.md).
+- A change to the interface updates its screenshot baselines on purpose, in
+  the same commit.
