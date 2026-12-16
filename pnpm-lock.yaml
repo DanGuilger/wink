@@ -25,6 +25,9 @@ importers:
 
   frontend:
     dependencies:
+      '@fontsource-variable/newsreader':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/schibsted-grotesk':
         specifier: ^5.3.1
         version: 5.3.1
@@ -301,6 +304,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/newsreader@5.3.1':
+    resolution: {integrity: sha512-4Q0C5ZKVhL2s6H89ZGsbqdSkA7mc4mcbjw1281TLggSU5ukNrCmF4Ut+4FQmirV/uXzqJ8bw68oe6xRs+tDf3A==}
 
   '@fontsource-variable/schibsted-grotesk@5.3.1':
     resolution: {integrity: sha512-DGwLap+tg8ssTRMU7ih/qbg9HKKWTe9AXGTbrJS9ikk/6YWUpSSiWPhTK0DpaQoTAuMlPoJEmn9RKP7fioBgSQ==}
@@ -1733,6 +1739,8 @@ snapshots:
   '@dimforge/rapier3d-compat@0.12.0': {}
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource-variable/newsreader@5.3.1': {}
 
   '@fontsource-variable/schibsted-grotesk@5.3.1': {}
 

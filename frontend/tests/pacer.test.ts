@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Pacer, type Verdict } from "../src/scene/pacer.ts";
+import { Pacer, type Verdict } from "../src/pigeon/pacer.ts";
 
 function run(pacer: Pacer, ms: number, frames: number): Verdict[] {
   return Array.from({ length: frames }, () => pacer.frame(ms)).filter(Boolean);

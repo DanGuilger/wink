@@ -1,4 +1,4 @@
-// How smoothly the pigeon lands, on this machine.
+// How smoothly the pigeon goes for the news and back, on this machine.
 
 import { test } from "@playwright/test";
 
@@ -10,12 +10,19 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.addInitScript(recordFrames);
     await page.goto("/");
-    const landed = page.locator('button[aria-disabled="false"]');
+    // Out and back: the take-off, the arrival and the pages flying to their places.
+    const lookAgain = page.getByRole("button", { name: "Look again" });
     const gaveUp = page.locator('.rooftop img[src*="pigeon"]');
-    await landed.or(gaveUp).waitFor();
+    await page.locator("canvas").waitFor();
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => (window as unknown as { frames: number[] }).frames.splice(0));
+    await lookAgain.click();
+    const landed = page.locator('.day-words button[aria-disabled="false"]');
+    await landed.or(gaveUp).first().waitFor();
+    await page.waitForTimeout(6500);
 
     const { typical, slow } = await page.evaluate(summary);
-    const result = (await landed.isVisible())
+    const result = !(await gaveUp.isVisible())
       ? `${typical.toFixed(1)} ms per frame, 1 in 20 over ${slow.toFixed(1)} ms`
       : "too slow, shows the picture";
     console.log(`${project.name}, ${title}: ${result}`);

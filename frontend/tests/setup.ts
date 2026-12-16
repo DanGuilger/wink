@@ -10,6 +10,7 @@ class NoLayout {
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", NoLayout);
+  vi.stubGlobal("IntersectionObserver", NoLayout);
 });
 
 afterEach(() => {

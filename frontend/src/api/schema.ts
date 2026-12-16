@@ -24,14 +24,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Today
+         * @description The topics of the day, and whether Wink is out looking for more.
+         */
+        get: operations["getDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Out
+         * @description Sends Wink out for news now, instead of waiting for the next trip.
+         */
+        post: operations["sendOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/topics/{topic}/interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say
+         * @description Remembers whether a topic interests the reader.
+         */
+        put: operations["sayInterest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Day
+         * @description What the first screen shows.
+         */
+        Day: {
+            /**
+             * Wink
+             * @enum {string}
+             */
+            wink: "out" | "back";
+            /** Sites */
+            sites: number;
+            /** Visited */
+            visited: number;
+            /** Read */
+            read: number;
+            /** Updated */
+            updated: string | null;
+            /** Online */
+            online: boolean;
+            /** Topics */
+            topics: components["schemas"]["TopicOfTheDay"][];
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Interest */
+        Interest: {
+            /** Interested */
+            interested: boolean | null;
+        };
         /** Status */
         Status: {
             /** Version */
             version: string;
+        };
+        /**
+         * Telling
+         * @description How one site tells a topic.
+         */
+        Telling: {
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Glance */
+            glance: string;
+            /** Link */
+            link: string;
+            /** Language */
+            language: string;
+            /**
+             * Published
+             * Format: date-time
+             */
+            published: string;
+        };
+        /** TopicOfTheDay */
+        TopicOfTheDay: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Glance */
+            glance: string;
+            /** Language */
+            language: string;
+            /** Sources */
+            sources: number;
+            /**
+             * Latest
+             * Format: date-time
+             */
+            latest: string;
+            /** Interested */
+            interested: boolean | null;
+            /** Tellings */
+            tellings: components["schemas"]["Telling"][];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -58,6 +207,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    getDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Day"];
+                };
+            };
+        };
+    };
+    sendOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    sayInterest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Interest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

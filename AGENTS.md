@@ -25,6 +25,7 @@ to the news and how well it chooses.
 | `docs/experiments/` | Quick tries that informed a decision |
 | `docs/performance.md` | What the interface costs, measured |
 | `backend/` | The API and everything that touches data, in Python |
+| `backend/src/wink/news/` | From the sites to the topics of the day |
 | `frontend/` | The interface, in TypeScript and React |
 | `studio/` | The sources of the pigeon, the skins and the logo |
 | `CONTRIBUTING.md` | How people help, and how to make a skin |

@@ -11,6 +11,24 @@ export interface SkyLight {
   fill: { color: Color; watts: number };
 }
 
+/** The perched pigeon at ease, and what each muscle adds to it. */
+interface RigFile {
+  at: number; // the second of the film it continues from
+  yaw: number;
+  tilt: number;
+  pivot: Vec3;
+  head: number[]; // how much each vertex follows the head
+  rest: string;
+  muscles: Record<Muscle, string>;
+}
+
+export type Muscle = "wink" | "crouch" | "wings up" | "wings down";
+
+export type Rig = Omit<RigFile, "rest" | "muscles"> & {
+  rest: Int16Array;
+  muscles: Record<Muscle, Int16Array>;
+};
+
 export interface RecordingFile {
   fps: number;
   frames: number;
@@ -24,17 +42,28 @@ export interface RecordingFile {
   camera: { position: Vec3; target: Vec3; lens: number; sides: number; above: number };
   lamps: Record<"sun" | "rim" | "fill", { at: Vec3; towards: Vec3; size: [number, number] }>;
   skies: Record<string, SkyLight>;
+  rig: RigFile;
 }
 
-export type Recording = Omit<RecordingFile, "positions"> & { positions: Int16Array };
+export type Recording = Omit<RecordingFile, "positions" | "rig"> & {
+  positions: Int16Array;
+  rig: Rig;
+};
 
-export function decode({ positions, ...file }: RecordingFile): Recording {
-  const bytes = Uint8Array.from(atob(positions), (letter) => letter.charCodeAt(0));
-  const numbers = new Int16Array(bytes.buffer);
+export function decode({ positions, rig, ...file }: RecordingFile): Recording {
+  const numbers = unpack(positions);
   if (numbers.length !== file.frames * file.vertices * 3) {
     throw new Error("The pigeon's recording is incomplete");
   }
-  return { ...file, positions: numbers };
+  const muscles = Object.fromEntries(
+    Object.entries(rig.muscles).map(([name, moved]) => [name, unpack(moved)]),
+  ) as Rig["muscles"];
+  return { ...file, positions: numbers, rig: { ...rig, rest: unpack(rig.rest), muscles } };
+}
+
+function unpack(text: string): Int16Array {
+  const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+  return new Int16Array(bytes.buffer);
 }
 
 /** Writes the vertices at `seconds` into `out`, blending the two nearest frames. */

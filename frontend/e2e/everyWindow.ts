@@ -48,7 +48,7 @@ async function hardToRead(page: Page): Promise<string[]> {
   const hideWords = await page.addStyleTag({
     content: "* { color: transparent !important; }",
   });
-  const behind = (await page.screenshot()).toString("base64");
+  const behind = (await page.screenshot({ fullPage: true })).toString("base64");
   await hideWords.evaluate((style) => (style as Element).remove());
   return page.evaluate(findLowContrast, behind);
 }
@@ -84,7 +84,7 @@ async function findLowContrast(screenshot: string): Promise<string[]> {
     const ink = brightness(r ?? 0, g ?? 0, b ?? 0);
     const behind: number[] = [];
     for (const { left, top, width, height } of range.getClientRects()) {
-      if (top >= window.innerHeight || width < 1) continue;
+      if (width < 1) continue;
       const { data } = pen.getImageData(left, top, width, Math.max(1, height));
       for (let i = 0; i < data.length; i += 4 * 7) {
         behind.push(brightness(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0));

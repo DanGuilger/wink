@@ -9,24 +9,26 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { Moment } from "../pigeon/flight.ts";
 import { pictures } from "./pictures.ts";
 import type { Sky } from "./sky.ts";
 import "./rooftop.css";
 
-const LivePigeon = lazy(() => import("./LivePigeon.tsx"));
-
-/** What the pigeon is doing. On machines that cannot draw it, it is only a picture. */
-export type Pigeon = "flying" | "perched" | "picture";
+const LivePigeon = lazy(() => import("../pigeon/LivePigeon.tsx"));
 
 interface RooftopProps {
   sky: Sky;
-  /** Raise it to send the pigeon off and back. */
-  flights: number;
-  onPigeon: (pigeon: Pigeon) => void;
+  /** Whether the pigeon should be on the rooftop. Change it and it comes or goes. */
+  home: boolean;
+  /** Whether it is already there. Undefined while nobody knows yet. */
+  startsHome: boolean | undefined;
+  onMoment: (moment: Moment) => void;
+  /** Told when this machine shows a picture instead of a live pigeon. */
+  onPicture: () => void;
 }
 
-/** The scene behind everything: a picture of the rooftop and a live pigeon on it. */
-export function Rooftop({ sky, flights, onPigeon }: RooftopProps) {
+/** The top of the day: a picture of the rooftop and a live pigeon on it. */
+export function Rooftop({ sky, home, startsHome, onMoment, onPicture }: RooftopProps) {
   const prefersStill = useReducedMotion();
   const [cannotDraw, setCannotDraw] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -34,28 +36,29 @@ export function Rooftop({ sky, flights, onPigeon }: RooftopProps) {
   const giveUp = useCallback(() => setCannotDraw(true), []);
 
   useEffect(() => {
-    if (still) onPigeon("picture");
-  }, [still, onPigeon]);
+    if (still) onPicture();
+  }, [still, onPicture]);
 
   return (
     <div className="rooftop" aria-hidden="true">
       <div ref={frame} className="rooftop-frame">
         <img
           className="rooftop-picture"
-          src={pictures[sky][still ? "withPigeon" : "empty"]}
+          src={pictures[sky][still && home ? "withPigeon" : "empty"]}
           alt=""
         />
       </div>
-      {!still && (
+      {!still && startsHome !== undefined && (
         <div className="rooftop-live">
           <StillOnError onError={giveUp}>
             <Suspense>
               <LivePigeon
+                place="rooftop"
                 sky={sky}
-                flights={flights}
+                home={home}
+                startsHome={startsHome}
                 frame={frame}
-                onTakeOff={() => onPigeon("flying")}
-                onLand={() => onPigeon("perched")}
+                onMoment={onMoment}
                 onTooSlow={giveUp}
               />
             </Suspense>
@@ -68,7 +71,7 @@ export function Rooftop({ sky, flights, onPigeon }: RooftopProps) {
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
-function useReducedMotion(): boolean {
+export function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (changed) => {
       const query = window.matchMedia(REDUCED_MOTION);
@@ -79,7 +82,7 @@ function useReducedMotion(): boolean {
   );
 }
 
-class StillOnError extends Component<{ onError: () => void; children: ReactNode }> {
+export class StillOnError extends Component<{ onError: () => void; children: ReactNode }> {
   override state = { failed: false };
 
   static getDerivedStateFromError() {

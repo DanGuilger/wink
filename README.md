@@ -18,8 +18,9 @@ model.
 </p>
 
 > [!NOTE]
-> Wink is being built in the open. The app already opens on the rooftop, but it
-> has no news to deliver yet. Follow the [roadmap](docs/roadmap.md).
+> Wink is being built in the open. It already brings the technology topics of the
+> day, in the words of the sites that tell them. Telling them in its own words, with
+> a local model, comes next. Follow the [roadmap](docs/roadmap.md).
 
 ## Try it
 
@@ -41,7 +42,7 @@ browser. A Windows installer comes with `0.1`.
 On Windows, `pnpm package` makes `dist/Wink/Wink.exe`, which opens with a double
 click and needs none of the tools above.
 
-![Wink at dusk: the newsprint pigeon on the rooftop, next to the words "Ready to fly."](docs/app.jpg)
+![Wink at dusk: the newsprint pigeon on the rooftop, and below it the first topic of the day](docs/app.jpg)
 
 ## What it stands for
 
@@ -82,8 +83,8 @@ A new skin is one image and four values.
 
 | Version | What arrives | |
 |---|---|---|
-| Foundation | Decisions, identity, a skeleton that opens | **Now** |
-| `0.1` | The technology topics of the day, and a Windows installer | |
+| Foundation | Decisions, identity, a program that opens | Done |
+| `0.1` | The technology topics of the day, and a Windows installer | **Now** |
 | `0.2` – `0.5` | Wink tells you what happened, learns from you and answers questions | |
 | `0.6` – `0.8` | Games, pop culture, finance, the welcome journey | |
 | `0.9` – `1.0` | Background updates, Portuguese, a finished installer | |

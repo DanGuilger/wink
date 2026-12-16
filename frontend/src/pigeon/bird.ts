@@ -12,6 +12,7 @@ import {
   type MeshPhysicalMaterialParameters,
   type Texture,
 } from "three";
+import { type Posture, stand } from "./posture.ts";
 import { pose, type Recording } from "./recording.ts";
 
 export interface Skin {
@@ -24,6 +25,8 @@ export interface Bird {
   mesh: Mesh;
   /** Moves every vertex to where it is at that second of the film. */
   show(seconds: number): void;
+  /** Moves the perched pigeon by its muscles. */
+  hold(posture: Posture): void;
   dispose(): void;
 }
 
@@ -59,21 +62,26 @@ export function buildBird(recording: Recording, sheet: Texture, skin: Skin): Bir
   const neckSlot = names.indexOf("neck");
   const { paper, ink, neck } = materials as Record<string, MeshPhysicalMaterial>;
 
+  const dress = (cue: { foil: number; ink: number }) => {
+    position.needsUpdate = true;
+    // Wing bars and neck are printed paper until the page has folded.
+    worn[inkSlot] = (cue.ink < 0.5 ? paper : ink) as MeshPhysicalMaterial;
+    worn[neckSlot] = (cue.foil < 0.4 ? paper : neck) as MeshPhysicalMaterial;
+    const film = Math.max(0, (cue.foil - 0.4) / 0.6);
+    neck?.setValues({
+      iridescence: film,
+      metalness: 0.4 + 0.6 * film,
+      roughness: 0.8 - 0.54 * film,
+    });
+    neck?.color.lerpColors(PAPER_NECK, FILM_NECK, film);
+  };
+
   return {
     mesh,
-    show(seconds) {
-      const cue = pose(recording, seconds, points);
-      position.needsUpdate = true;
-      // Wing bars and neck are printed paper until the page has folded.
-      worn[inkSlot] = (cue.ink < 0.5 ? paper : ink) as MeshPhysicalMaterial;
-      worn[neckSlot] = (cue.foil < 0.4 ? paper : neck) as MeshPhysicalMaterial;
-      const film = Math.max(0, (cue.foil - 0.4) / 0.6);
-      neck?.setValues({
-        iridescence: film,
-        metalness: 0.4 + 0.6 * film,
-        roughness: 0.8 - 0.54 * film,
-      });
-      neck?.color.lerpColors(PAPER_NECK, FILM_NECK, film);
+    show: (seconds) => dress(pose(recording, seconds, points)),
+    hold(posture) {
+      stand(recording, posture, points);
+      dress({ foil: 1, ink: 1 });
     },
     dispose() {
       geometry.dispose();

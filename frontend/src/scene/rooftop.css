@@ -6,7 +6,7 @@
    90% down. Wide windows have words on its left; the others have words above it. */
 
 .rooftop {
-  position: fixed;
+  position: absolute;
   inset: 0;
   overflow: hidden;
   container-type: size;
@@ -18,7 +18,8 @@
   --height: max(100cqh, var(--widest));
   --width: calc(var(--height) * var(--shape));
   position: absolute;
-  bottom: 0;
+  /* At the bottom, unless the window is so wide that the pigeon would lose its head. */
+  top: max(100cqh - var(--height), min(0px, 4cqh - var(--height) * 0.29));
   left: max(0px, (100cqw - var(--width)) * 0.59);
   width: var(--width);
   height: var(--height);
@@ -44,7 +45,7 @@
   pointer-events: none;
 }
 
-/* --words is where the words end, measured by the screen on top of the scene. */
+/* --words is where the words end, measured by whoever puts them there. */
 @container (max-aspect-ratio: 7 / 5) {
   .rooftop-frame {
     --below-words: calc((100cqh - var(--words, 0px)) / 0.71);
