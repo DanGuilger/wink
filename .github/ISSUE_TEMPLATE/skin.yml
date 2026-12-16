@@ -1,0 +1,21 @@
+name: A new skin
+description: Another sheet of paper for the pigeon to be folded from
+labels: [skin]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: What is the sheet, and what is its story?
+      placeholder: A handwritten recipe, with coffee stains. The pigeon stole it from a bakery.
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: A sketch or reference, if you have one
+  - type: checkboxes
+    id: making
+    attributes:
+      label: Would you like to make it?
+      options:
+        - label: Yes, I will follow the guide in CONTRIBUTING.md

@@ -1,0 +1,36 @@
+name: Something is wrong
+description: Wink did something it should not, or did not do something it should
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: Say what you expected too. A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it happen?
+      placeholder: |
+        1. Open the Technology tab
+        2. Keep a story
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Wink version or commit
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Your computer
+      description: System, memory, and graphics card if it has one.
+      placeholder: Windows 11, 8 GB, no graphics card
+  - type: markdown
+    attributes:
+      value: Please leave out anything private, such as your profile or portfolio.

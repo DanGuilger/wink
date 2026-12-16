@@ -1,0 +1,20 @@
+name: An idea
+description: Something Wink could do, or a news source worth flying to
+labels: [idea]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would it help you with?
+      description: Start from the need. The solution can come after.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How do you imagine it?
+  - type: markdown
+    attributes:
+      value: >-
+        The [roadmap](https://github.com/DanGuilger/wink/blob/main/docs/roadmap.md)
+        shows what is being built now and what waits for later.

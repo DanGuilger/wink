@@ -21,3 +21,5 @@ stay the same; only the sheet, the ink and the finish change.
 - It has to look right both as a flat page and folded.
 - Wing bars and flight feathers share a single ink color.
 - The neck and the eye never change.
+
+The steps are in [Make a skin](../../CONTRIBUTING.md#make-a-skin).
