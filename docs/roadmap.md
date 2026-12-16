@@ -20,9 +20,11 @@ Get the ground ready before any feature.
   - [x] visual identity ([0005](decisions/0005-visual-identity.md)) and the
     [brand book](brand/README.md)
 - [x] Repository rules (`AGENTS.md`), roadmap, decision log.
-- [ ] Repository showcase: a README that opens with the film and the pigeon,
-  clean sources for the 3D model and the skins, contribution guide, issue and
-  pull request templates, GitHub description and social image.
+- [x] Repository showcase: a README that opens with the pigeon and its film,
+  clean sources for the 3D model, the skins and the logo
+  ([studio](../studio/README.md)), contribution guide, issue and pull request
+  templates.
+- [ ] GitHub page: description, topics, issue labels and social image.
 - [ ] App skeleton that opens on the rooftop scene, with CI on Windows and
   Linux. The scene is measured on the modest hardware profile.
 - **Done when:** every decision above is recorded, the skeleton opens with one

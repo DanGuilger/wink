@@ -21,6 +21,8 @@ local model picks the news.
 | `docs/roadmap.md` | The block plan, its status and the retrospectives |
 | `docs/decisions/` | One file per accepted decision |
 | `docs/brand/` | The brand book and its exact values, `tokens.json` |
+| `studio/` | The sources of the pigeon, the skins and the logo |
+| `CONTRIBUTING.md` | How people help, and how to make a skin |
 | `AGENTS.md` | These rules |
 
 If two of these disagree, that is a bug: fix it in the same session.
