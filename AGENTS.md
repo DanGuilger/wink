@@ -6,12 +6,13 @@ They are strict on purpose. If a rule gets in the way, propose changing it
 
 ## The project in one paragraph
 
-Wink is a local, open-source personal news dashboard. You describe who you
-are, each interest becomes a tab, and Wink, a carrier pigeon, brings the news
-that matter to you into each tab. It learns from what you keep and what you
-toss. Everything runs on your own computer with local models, and your
-profile never leaves your machine. Built-in evaluation shows how well the
-local model picks the news.
+Wink is a local, open-source program that reads the news for you. Each interest
+is a theme, and each theme is a feed of what happened today, told by Wink, a
+carrier pigeon, in plain words: topics, never a list of links. You open a topic to
+know more, ask questions about it, and say what interests you and what does not.
+It learns from your answers. Everything runs on your own computer with local models, and your
+profile never leaves your machine. Built-in evaluation shows how faithful Wink is
+to the news and how well it chooses.
 
 ## Where things live
 
@@ -21,6 +22,7 @@ local model picks the news.
 | `docs/roadmap.md` | The block plan, its status and the retrospectives |
 | `docs/decisions/` | One file per accepted decision |
 | `docs/brand/` | The brand book and its exact values, `tokens.json` |
+| `docs/experiments/` | Quick tries that informed a decision |
 | `docs/performance.md` | What the interface costs, measured |
 | `backend/` | The API and everything that touches data, in Python |
 | `frontend/` | The interface, in TypeScript and React |
@@ -40,6 +42,8 @@ If two of these disagree, that is a bug: fix it in the same session.
 - **English in the repository, any language in the app.** Code, comments,
   docs, commits, pull requests and issues are in English. Every user-facing
   text lives in the translation catalog, never hard-coded.
+- **Nothing without a source.** Every sentence Wink writes about the news points to
+  the story it came from, and Wink says when it does not know.
 - **Measured, not claimed.** Whatever Wink says about its quality comes from
   its own evaluation.
 - **Crafted interface.** The interface is held to a high bar: fluid motion and
@@ -75,7 +79,7 @@ Mandatory before any coding session ends:
 ## End-of-block ritual
 
 1. The end-of-session ritual.
-2. A new version: block N ships as `0.N`, block 10 as `1.0`, with a changelog.
+2. A new version: block N ships as `0.N`, the last one as `1.0`, with a changelog.
 3. The README demo is updated.
 4. A three-line retrospective in `docs/roadmap.md`: what worked, what did
    not, what changes in the next block.
@@ -83,7 +87,7 @@ Mandatory before any coding session ends:
 ## Commits
 
 - [Conventional Commits](https://www.conventionalcommits.org/), in English,
-  imperative mood: `feat(tabs): add games tab`.
+  imperative mood: `feat(themes): add games theme`.
 - One commit is one logical change, and the tests pass at every commit.
 - The body explains **why**. The diff already shows what.
 - No `wip`, `fix typo` or `address review` commits in the history: fold them

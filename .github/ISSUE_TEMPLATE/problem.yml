@@ -14,8 +14,8 @@ body:
     attributes:
       label: How can we see it happen?
       placeholder: |
-        1. Open the Technology tab
-        2. Keep a story
+        1. Open the Technology theme
+        2. Ask about a topic
         3. ...
     validations:
       required: true

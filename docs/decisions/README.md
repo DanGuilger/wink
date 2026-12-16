@@ -39,3 +39,5 @@ Keep each file short: if it does not fit on one screen, it is two decisions.
 | [0004](0004-tooling-and-quality-checks.md) | Tooling and quality checks | Accepted |
 | [0005](0005-visual-identity.md) | Visual identity: a pigeon folded from paper, in real 3D | Accepted |
 | [0006](0006-desktop-program.md) | Wink is an installed program, in its own window | Accepted |
+| [0007](0007-what-happened-not-links.md) | A feed of what happened, not of links | Accepted |
+| [0008](0008-news-sources.md) | Every good source, for most people | Accepted |
