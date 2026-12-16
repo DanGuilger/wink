@@ -1,0 +1,52 @@
+/* The picture is always 16:9 and covers the window. The live pigeon is drawn over the
+   whole window and lines its camera up with wherever the picture ended up. */
+
+.rooftop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.rooftop-picture {
+  --width: max(100cqw, 177.78cqh);
+  --height: calc(var(--width) / 1.7778);
+  position: absolute;
+  top: max(100cqh - var(--height), var(--height) * -0.2);
+  left: 0;
+  display: block;
+  width: var(--width);
+  max-width: none;
+  height: var(--height);
+}
+
+.rooftop-live {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* On a narrow window the pigeon stays whole, in the middle of the width. The color of
+   the picture's top edge carries on above it, as more sky for the words. */
+@container (aspect-ratio < 1.2) {
+  .rooftop-picture {
+    --width: max(100cqw, min(177.78cqh, 230cqw));
+    left: clamp(100cqw - var(--width), 50cqw - var(--width) * 0.59, 0px);
+  }
+}
+
+[data-sky="dawn"] .rooftop {
+  background: #b4b7c0;
+}
+
+[data-sky="day"] .rooftop {
+  background: #70a8c9;
+}
+
+[data-sky="dusk"] .rooftop {
+  background: #b18194;
+}
+
+[data-sky="night"] .rooftop {
+  background: #01183c;
+}

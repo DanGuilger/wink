@@ -1,0 +1,16 @@
+import { defineConfig } from "@playwright/test";
+
+const PORT = 4619;
+
+export default defineConfig({
+  testDir: "e2e",
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
+  snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
+  webServer: {
+    command: `uv run --project ../backend wink --no-browser --port ${PORT}`,
+    url: `http://127.0.0.1:${PORT}/api/status`,
+  },
+});

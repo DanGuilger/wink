@@ -1,0 +1,126 @@
+/* What every screen shares. The rules come from docs/brand/components.md: nothing
+   keeps the browser's default look. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+html {
+  scrollbar-gutter: auto;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font:
+    400 17px / 26px var(--font-interface),
+    sans-serif;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+::selection {
+  background: var(--window);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--eye);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 5px solid var(--background);
+  background: var(--text-muted);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 4px;
+  background: var(--eye);
+}
+
+/* Firefox cannot draw the strip, so it gets the closest it has. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--text-muted) var(--background);
+    scrollbar-width: thin;
+  }
+}
+
+.button {
+  min-height: 44px;
+  padding: 10px var(--space-4);
+  border: 1px solid var(--action);
+  background: var(--action);
+  color: var(--on-action);
+  font:
+    600 16px / 20px var(--font-interface),
+    sans-serif;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-fold),
+    border-color var(--duration-state) var(--ease-fold),
+    color var(--duration-state) var(--ease-fold);
+}
+
+.button:hover {
+  border-color: var(--eye);
+  background: var(--eye);
+  color: var(--ink);
+}
+
+.button[aria-disabled="true"] {
+  border: 1px dashed currentcolor;
+  background: none;
+  color: inherit;
+  cursor: default;
+}
+
+/* A strip of paper with a folded corner. */
+.notice {
+  --fold: 14px;
+  position: relative;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  background: var(--card);
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.notice::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--fold);
+  height: var(--fold);
+  background: var(--line);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.notice:empty {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "First words on screen",
+    "path": "dist/assets/index-*.{js,css}",
+    "gzip": true,
+    "limit": "90 kB"
+  },
+  {
+    "name": "Live pigeon",
+    "path": "dist/assets/LivePigeon-*.js",
+    "gzip": true,
+    "limit": "260 kB"
+  }
+]

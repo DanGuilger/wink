@@ -1,0 +1,57 @@
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: 100dvh;
+  padding: var(--space-5);
+  color: var(--ink);
+}
+
+.home[data-sky="night"] {
+  color: var(--paper);
+}
+
+/* Words stay on the empty side of the sky, never on the pigeon. */
+.home-words {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  width: min(100%, 420px);
+}
+
+.home-wordmark {
+  height: 40px;
+  margin-bottom: var(--space-5);
+}
+
+.home h1 {
+  margin-bottom: var(--space-3);
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 66px;
+  letter-spacing: -0.035em;
+}
+
+.home-words p {
+  max-width: 34ch;
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 600px) {
+  .home {
+    justify-content: flex-start; /* at the bottom, the notice would cover its feet */
+    padding: var(--space-4);
+  }
+
+  .home-wordmark {
+    margin-bottom: var(--space-4);
+  }
+
+  .home h1 {
+    font-size: 48px;
+    line-height: 50px;
+  }
+}
