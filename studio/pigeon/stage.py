@@ -19,6 +19,22 @@ class Lamp:
 
 
 @dataclass(frozen=True)
+class Stand:
+    """Where a lamp stands. Every sky uses the same three."""
+
+    at: tuple[float, float, float]
+    towards: tuple[float, float, float]
+    size: tuple[float, float]
+
+
+STANDS = {
+    "sun": Stand(at=(10, -9, 10), towards=(1, 0, 4), size=(6, 6)),
+    "rim": Stand(at=(-5, 9, 8), towards=(0, 0, 5), size=(8, 4)),
+    "fill": Stand(at=(7, -10, 2), towards=(2, 0, 5), size=(4, 6)),
+}
+
+
+@dataclass(frozen=True)
 class Sky:
     stops: list[tuple[float, str]]  # from below the horizon to the zenith
     haze: str
@@ -106,9 +122,8 @@ def build(sky: Sky) -> None:
     """Start from an empty file and leave the rooftop ready for the pigeon."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _paint_sky(sky)
-    _lamp(sky.sun, at=(10, -9, 10), towards=(1, 0, 4), size=(6, 6))
-    _lamp(sky.rim, at=(-5, 9, 8), towards=(0, 0, 5), size=(8, 4))
-    _lamp(sky.fill, at=(7, -10, 2), towards=(2, 0, 5), size=(4, 6))
+    for name, stand in STANDS.items():
+        _lamp(getattr(sky, name), stand)
     _rooftop()
     _city(sky)
 
@@ -366,20 +381,15 @@ def _paint_sky(sky: Sky) -> None:
     links.new(ramp.outputs[0], nodes["Background"].inputs["Color"])
 
 
-def _lamp(
-    lamp: Lamp,
-    at: tuple[float, float, float],
-    towards: tuple[float, float, float],
-    size: tuple[float, float],
-) -> None:
+def _lamp(lamp: Lamp, stand: Stand) -> None:
     light = bpy.data.lights.new("lamp", "AREA")
     light.shape = "RECTANGLE"
-    light.size, light.size_y = size
+    light.size, light.size_y = stand.size
     light.energy = lamp.watts
     light.color = linear(lamp.color)[:3]
     placed = bpy.data.objects.new("lamp", light)
-    placed.location = at
-    placed.rotation_euler = aim(Vector(at), Vector(towards)).to_euler()
+    placed.location = stand.at
+    placed.rotation_euler = aim(Vector(stand.at), Vector(stand.towards)).to_euler()
     bpy.context.scene.collection.objects.link(placed)
 
 

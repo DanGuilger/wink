@@ -11,7 +11,7 @@ import base64
 import json
 import sys
 from array import array
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import bpy
@@ -50,7 +50,7 @@ SHOTS = {
     "rooftop": Shot((12.6, -19.5, 5.4), (-1.2, 0, 4.6), 40),
     "portrait": Shot((9.5, -15, 7.2), (2.1, 0, 5.7), 62),
     "profile": Shot((8.5, -23.5, 5.4), (-0.8, 0, 4.2), 62),
-    "live": Shot((12.5, -20.5, 5.2), (0.2, 0, 4.9), 36),
+    "live": Shot((12.5, -20.5, 5.2), (-3.6, 0, 4.9), 36),
     "key-art": Shot((3.0, -23, 5.9), (-0.1, 0, 3.95), 45),
 }
 COMMANDS = {
@@ -58,7 +58,7 @@ COMMANDS = {
     "still": "one image of the pigeon",
     "plate": "the empty rooftop, to go behind the live pigeon",
     "key-art": "the pigeon perched on the folded word",
-    "web": "the whole animation as JSON, for the app",
+    "web": "the animation, the camera and the light as JSON, for the app",
     "facets": "the visible facets as polygons, for the logo",
 }
 
@@ -283,7 +283,10 @@ def _render_film(folder: Path) -> None:
 
 
 def _bake_for_web(parts: list[model.Part], path: Path) -> None:
-    """Every vertex of every frame as 16-bit integers, with y pointing up."""
+    """Every vertex of every frame as 16-bit integers, with y pointing up.
+
+    Camera, lamps and skies keep Blender's axes, with z pointing up.
+    """
     units = 900  # integer steps per world unit
     triangles: dict[str, list[int]] = {}
     uv: list[float] = []
@@ -313,6 +316,9 @@ def _bake_for_web(parts: list[model.Part], path: Path) -> None:
         "triangles": triangles,
         "uv": uv,
         "cues": cues,
+        "camera": asdict(SHOTS["live"]),
+        "lamps": {name: asdict(stand) for name, stand in stage.STANDS.items()},
+        "skies": {name: asdict(sky) for name, sky in stage.SKIES.items()},
         "positions": base64.b64encode(positions.tobytes()).decode(),
     }
     path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
