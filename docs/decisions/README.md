@@ -38,3 +38,4 @@ Keep each file short: if it does not fit on one screen, it is two decisions.
 | [0003](0003-license.md) | License: MIT | Accepted |
 | [0004](0004-tooling-and-quality-checks.md) | Tooling and quality checks | Accepted |
 | [0005](0005-visual-identity.md) | Visual identity: a pigeon folded from paper, in real 3D | Accepted |
+| [0006](0006-desktop-program.md) | Wink is an installed program, in its own window | Accepted |

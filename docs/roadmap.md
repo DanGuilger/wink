@@ -29,6 +29,8 @@ Get the ground ready before any feature.
   (`docs/brand/assets/social.png`).
 - [x] App skeleton that opens on the rooftop scene, with the same checks on
   every commit and in CI.
+- [x] Its own window and icon, instead of a browser tab
+  ([0006](decisions/0006-desktop-program.md)).
 - [x] The scene [measured](performance.md) without a graphics card.
 - [ ] CI green on Windows and Linux.
 - **Done when:** every decision above is recorded, the skeleton opens with one
@@ -41,9 +43,12 @@ Get the ground ready before any feature.
 Prove the whole path: fetch news and show them in a tab.
 - A minimal profile with one interest (technology), a few news sources,
   collection, duplicate removal and local storage.
+- The first Windows installer, with a shortcut in the Start menu. Opening Wink
+  twice brings the open window forward.
 - release-please, postponed from block 0 because `0.1` is the first version
   there is to release.
-- **Done when:** you open the app and read real technology news, newest first.
+- **Done when:** you install Wink, open it from the Start menu and read real
+  technology news, newest first.
 
 #### Block 2 · A ruler before the model · `0.2`
 Know how to measure before using AI.
@@ -94,6 +99,7 @@ Build your profile in a few minutes, the way Pinterest does on first sign-up.
 You open it and everything is ready.
 - Automatic updates through the day, and a *Today* tab with the best of every
   tab.
+- Closing the window leaves Wink next to the clock.
 - **Done when:** the app updates without you running anything.
 
 #### Block 9 · Other languages · `0.9`
@@ -103,7 +109,8 @@ The whole app in Portuguese, and ready for more languages.
 
 #### Block 10 · For other people · `1.0`
 Anyone can install it and use it.
-- Easy install on Windows, first-run guide, README with a demo.
+- Automatic updates, a signed installer if we can get a certificate, first-run
+  guide, README with a demo.
 - **Done when:** someone who is not the maintainer installs it without help.
 
 ## Later
