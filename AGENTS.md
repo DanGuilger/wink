@@ -20,6 +20,7 @@ local model picks the news.
 | `README.md` | What Wink is and its current state |
 | `docs/roadmap.md` | The block plan, its status and the retrospectives |
 | `docs/decisions/` | One file per accepted decision |
+| `docs/brand/` | The brand book and its exact values, `tokens.json` |
 | `AGENTS.md` | These rules |
 
 If two of these disagree, that is a bug: fix it in the same session.
@@ -37,8 +38,9 @@ If two of these disagree, that is a bug: fix it in the same session.
 - **Measured, not claimed.** Whatever Wink says about its quality comes from
   its own evaluation.
 - **Crafted interface.** The interface is held to a high bar: fluid motion and
-  a strong visual identity of our own, smooth on the modest profile too. It is
-  never an afterthought.
+  a strong visual identity of our own, smooth on the modest profile too. It
+  follows the [brand book](docs/brand/README.md), and nothing on screen keeps
+  the browser's default look, scrollbars included.
 
 ## Working in blocks
 
@@ -100,7 +102,8 @@ Mandatory before any coding session ends:
 - **Session reports** are short and always in this order:
   Done · Decided · Pending · Docs changed · Next step.
   Reports to the maintainer may be written in the maintainer's language.
-- **Wink's voice** inside the app follows its tone guide (written in block 0).
+- **Wink's voice** inside the app follows [its chapter](docs/brand/voice.md) of
+  the brand book.
 
 ## Quality
 
