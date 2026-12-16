@@ -23,6 +23,14 @@ Median time per frame, 2026-12-16, Google Chrome, Windows 10.
   computer, which has integrated graphics, and kinder too, because these cores
   are faster. Measuring on a real weaker machine is still to be done.
 
+The window draws as smoothly as Chrome: 4.3 ms per frame on the GPU profile.
+
+## Memory
+
+About 540 MB with the window open, 2026-12-16, GPU profile. Windows counts the
+parts the processes share more than once, so the real figure is lower. Python is
+117 MB of it and Edge's engine is the rest.
+
 ## What keeps it light
 
 - **At rest it costs nothing.** Once the pigeon has landed, no frame is drawn

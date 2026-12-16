@@ -10,7 +10,7 @@ export default defineConfig({
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
   snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
   webServer: {
-    command: `uv run --project ../backend wink --no-browser --port ${PORT}`,
+    command: `uv run --project ../backend wink --no-window --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/api/status`,
   },
 });
