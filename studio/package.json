@@ -1,0 +1,11 @@
+{
+  "name": "@wink/studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sheets": "node sheets/draw.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

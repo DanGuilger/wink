@@ -1,0 +1,50 @@
+"""Turn the renders in studio/out/ into the pictures the repository shows.
+
+Run from anywhere with `uv run studio/pictures.py`. Needs ffmpeg, plus these renders:
+film/, key-art.png and skin-<name>.png for every skin.
+"""
+
+import json
+import subprocess
+from pathlib import Path
+
+STUDIO = Path(__file__).resolve().parent
+OUT = STUDIO / "out"
+ASSETS = STUDIO.parent / "docs" / "brand" / "assets"
+
+# The last frames fade into the first ones, so the film loops without a jump.
+LOOP = (
+    "[0]trim=start_frame=10:end_frame=186,setpts=PTS-STARTPTS,fps=24,settb=1/24[film];"
+    "[1]trim=end_frame=10,setpts=PTS-STARTPTS,fps=24,settb=1/24[start];"
+    "[film][start]xfade=transition=fade:duration=0.4166:offset=6.9166,scale=960:-2:flags=lanczos"
+)
+WEBP = ["-c:v", "libwebp_anim", "-quality", "82", "-compression_level", "6", "-loop", "0"]
+
+
+def ffmpeg(*arguments: str | Path) -> None:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *map(str, arguments)], check=True)
+
+
+def film() -> None:
+    frames = ["-framerate", "24", "-i", OUT / "film" / "%04d.png"]
+    ffmpeg(*frames, *frames, "-filter_complex", LOOP, *WEBP, ASSETS / "film.webp")
+
+
+def key_art() -> None:
+    source = ["-i", OUT / "key-art.png"]
+    ffmpeg(*source, "-vf", "scale=2000:-2", "-q:v", "3", ASSETS / "key-art.jpg")
+    ffmpeg(*source, "-vf", "scale=1280:720,crop=1280:640:0:50", ASSETS / "social.png")
+
+
+def skins() -> None:
+    crop = "crop=ih*0.82:ih*0.82:iw*0.34:ih*0.17,scale=480:-2"
+    (ASSETS / "skins").mkdir(exist_ok=True)
+    for skin in json.loads((STUDIO / "skins" / "skins.json").read_text(encoding="utf-8")):
+        picture = ASSETS / "skins" / f"{skin}.jpg"
+        ffmpeg("-i", OUT / f"skin-{skin}.png", "-vf", crop, "-q:v", "3", picture)
+
+
+if __name__ == "__main__":
+    film()
+    key_art()
+    skins()

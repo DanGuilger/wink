@@ -1,0 +1,79 @@
+<p align="center">
+  <img src="docs/brand/assets/key-art.jpg" alt="The word wink folded out of paper on a rooftop at dusk, with a newsprint pigeon perched on the k">
+</p>
+
+# Wink
+
+**A carrier pigeon for your news.** Every day it flies across the internet,
+brings back only what matters to you, and tells no one what you read.
+
+Wink is an open-source news dashboard that runs entirely on your own computer.
+You say what you care about and each interest becomes a tab: technology,
+finance, games, pop culture. A small local model chooses the stories, and what
+you keep or toss teaches it to choose better.
+
+<p align="center">
+  <img src="docs/brand/assets/film.webp" width="960" alt="A newspaper page drifts over the rooftops, folds itself into a pigeon, lands, winks and flies away">
+</p>
+
+> [!NOTE]
+> Wink is being built in the open and there is nothing to install yet. Its
+> identity and foundations are ready; the app comes next. Follow the
+> [roadmap](docs/roadmap.md).
+
+## What it stands for
+
+- **Private by design.** Your profile never leaves your machine, and there is
+  no telemetry.
+- **Made for ordinary computers.** The target is 8 GB of RAM and no graphics
+  card. If no model can run, Wink still works.
+- **Measured, not claimed.** Wink carries its own evaluation and will publish
+  how well it chooses, next to simpler methods and larger models.
+- **Calm.** No infinite scroll, no streaks, no "breaking". One delivery, and
+  then you are done.
+
+## Choose the paper
+
+The pigeon is folded from a single printed sheet, and you choose which one.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/newsprint.jpg" width="200" alt="Newsprint pigeon"><br>Newsprint</td>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/airmail.jpg" width="200" alt="Airmail pigeon"><br>Airmail</td>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/plumage.jpg" width="200" alt="Plumage pigeon"><br>Plumage</td>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/lacquer.jpg" width="200" alt="Lacquer pigeon"><br>Lacquer</td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/map.jpg" width="200" alt="Map pigeon"><br>Map</td>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/blueprint.jpg" width="200" alt="Blueprint pigeon"><br>Blueprint</td>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/star-chart.jpg" width="200" alt="Star chart pigeon"><br>Star chart</td>
+    <td align="center" width="25%"><img src="docs/brand/assets/skins/sheet-music.jpg" width="200" alt="Sheet music pigeon"><br>Sheet music</td>
+  </tr>
+</table>
+
+A new skin is one image and four values.
+[Here is how to make one](CONTRIBUTING.md#make-a-skin).
+
+## Where it stands
+
+| Version | What arrives | |
+|---|---|---|
+| Foundation | Decisions, identity, a skeleton that opens | **Now** |
+| `0.1` | One tab of technology news | |
+| `0.2` – `0.4` | Evaluation, the local model, learning from you | |
+| `0.5` – `0.7` | More tabs, finance, the welcome journey | |
+| `0.8` – `1.0` | Background updates, Portuguese, easy install | |
+
+## Look inside
+
+- [Brand book](docs/brand/README.md): why a pigeon, why paper, and every rule
+  behind how Wink looks, moves and speaks.
+- [Studio](studio/README.md): the pigeon is code. Rebuild the film, the skins
+  and the logo with a few commands.
+- [Decisions](docs/decisions/README.md): each choice that shaped the project,
+  with the options that lost.
+- [Contributing](CONTRIBUTING.md): how to help, and the rules everyone follows.
+
+## License
+
+[MIT](LICENSE).
