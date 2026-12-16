@@ -17,11 +17,14 @@ Get the ground ready before any feature.
   - [x] local model runtime and minimum hardware ([0002](decisions/0002-local-models-and-modest-hardware.md))
   - [x] license ([0003](decisions/0003-license.md))
   - [x] tooling and quality checks ([0004](decisions/0004-tooling-and-quality-checks.md))
-  - [ ] brand book, built from the foundations up, one step at a time:
-    personality, color, typography, shape and spacing, the pigeon, motion,
-    voice and tone
-- Repository rules (`AGENTS.md`), roadmap, decision log.
-- CI on Windows and Linux, and an app skeleton that opens.
+  - [x] visual identity ([0005](decisions/0005-visual-identity.md)) and the
+    [brand book](brand/README.md)
+- [x] Repository rules (`AGENTS.md`), roadmap, decision log.
+- [ ] Repository showcase: a README that opens with the film and the pigeon,
+  clean sources for the 3D model and the skins, contribution guide, issue and
+  pull request templates, GitHub description and social image.
+- [ ] App skeleton that opens on the rooftop scene, with CI on Windows and
+  Linux. The scene is measured on the modest hardware profile.
 - **Done when:** every decision above is recorded, the skeleton opens with one
   command, CI is green on both systems, and the first end-of-session ritual
   has been done.
@@ -99,7 +102,9 @@ Anyone can install it and use it.
 
 Ideas that are outside the current block wait here.
 
-- *(empty)*
+- Skin picker inside the app.
+- Trademark search for the name "Wink" before the first public release: a
+  smart-home brand already uses it.
 
 ## Retrospectives
 
