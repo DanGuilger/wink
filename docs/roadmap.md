@@ -4,7 +4,7 @@ Wink grows one block at a time. A block is about one week of work, adds one
 capability and ends with something a person can open and use. Block N ships
 as version `0.N`; the last one ships as `1.0`.
 
-**Current block: 0 · Foundation**
+**Current block: 1 · The topics of the day**
 
 ## Blocks
 
@@ -36,7 +36,7 @@ Get the ground ready before any feature.
 - [x] A [layout](brand/layout.md) that holds in a window of any shape, checked for
   every screen.
 - [x] The scene [measured](performance.md) without a graphics card.
-- [ ] CI green on Windows and Linux.
+- [x] CI green on Windows and Linux.
 - **Done when:** every decision above is recorded, the skeleton opens with one
   command, CI is green on both systems, and the first end-of-session ritual
   has been done.
@@ -49,14 +49,17 @@ comes first, and the rest of the plan repeats what works in it.
 
 #### Block 1 · The topics of the day · `0.1`
 Know what happened today, before any model.
-- [Every good technology source](decisions/0008-news-sources.md) in English and
-  Portuguese, read directly. Wink notices when one stops working.
-- Reports of the same story become one topic. Promotions stay out.
-- Topics ordered by how many sources tell them and how recent they are.
-- The screen of the day, designed and approved before it is built.
-- The first Windows installer around `Wink.exe`, with a shortcut in the Start
+- [x] [Every good technology source](decisions/0008-news-sources.md) in English
+  and Portuguese, read directly.
+- [x] Reports of the same story become one topic. Promotions stay out.
+- [x] Topics ordered by how many sources tell them and how recent they are.
+- [x] The screen of the day: topics that unfold, are kept or let go.
+- [x] The pigeon as a character: it goes out for the news, brings the pages, looks
+  where you look and answers what you say.
+- [ ] Wink says when a source stops working, and lets you choose languages.
+- [ ] The first Windows installer around `Wink.exe`, with a shortcut in the Start
   menu. It brings Edge's engine to the few computers without it.
-- release-please, postponed from block 0 because `0.1` is the first version
+- [ ] release-please, postponed from block 0 because `0.1` is the first version
   there is to release.
 - **Done when:** you install Wink, open it from the Start menu and see the
   technology topics of the day, each with the sites that tell it.
@@ -72,6 +75,7 @@ Know how to measure before trusting a model.
 The local model writes; the sources keep it honest.
 - An opening for the day and a short text per topic, in Wink's voice, with the
   source of every sentence. Written ahead of time, in the background.
+- What may come next in a story, when its sources say so.
 - Without a model, the topics and headlines of block 1 stay.
 - **Done when:** the summaries reach the faithfulness agreed in block 2, on the
   modest hardware profile.
@@ -147,4 +151,7 @@ Ideas that are outside the current block wait here.
 
 Three lines per finished block: what worked, what did not, what changes next.
 
-- *(none yet)*
+- **Block 0.** Worked: trying the hardest things first, a 3D pigeon and a small
+  model on a modest computer. Did not: showing prototypes and terminal commands
+  where a program to open was expected. Next: everything is shown in the real app,
+  one double click away.

@@ -1,0 +1,487 @@
+/* The day: the rooftop on top, the wall of the building below it, and on the wall, the
+   pages Wink brought. */
+
+.day {
+  min-height: 100dvh;
+  background: var(--wall);
+  color: var(--on-wall);
+}
+
+.day-top {
+  container: top / size;
+  position: relative;
+  height: clamp(440px, 74dvh, 1700px);
+  color: var(--ink);
+}
+
+.day[data-sky="night"] .day-top {
+  color: var(--paper);
+}
+
+/* The street ends in shadow, where the wall begins. */
+.day-top::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 13%;
+  background: linear-gradient(transparent, var(--wall));
+  content: "";
+  pointer-events: none;
+}
+
+.day-words {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  box-sizing: border-box;
+  width: min(100%, 72.8cqh);
+  padding: max(20px, 5cqh) 0 0 var(--edge);
+}
+
+.day-wordmark {
+  height: clamp(26px, 6cqh, 76px);
+  margin-bottom: max(14px, 3.6cqh);
+}
+
+.day-words h1 {
+  margin-bottom: max(8px, 1.8cqh);
+  font-size: clamp(30px, min(7.8cqh, 10cqw), 112px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.day-words p {
+  max-width: 36ch;
+  margin-bottom: max(12px, 2.8cqh);
+  font-size: clamp(17px, 2.8cqh, 32px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+@media (max-aspect-ratio: 1) {
+  .day-top {
+    height: clamp(520px, 86dvh, 1300px);
+  }
+}
+
+/* Tall and square: the words go above the pigeon. */
+@container top (max-aspect-ratio: 7 / 5) {
+  .day-words {
+    width: 100%;
+    padding-right: var(--edge);
+  }
+}
+
+/* No empty sky to hold the words, as with a very large zoom or a window like a strip:
+   they get paper of their own. */
+@media (max-height: 559px) {
+  .day-words {
+    width: fit-content;
+    max-width: min(72.8cqh, 100% - 2 * var(--edge));
+    margin: 0 var(--edge);
+    top: var(--edge);
+    padding: var(--space-4);
+    background: var(--card);
+    color: var(--text);
+  }
+
+  .day-wordmark {
+    display: none;
+  }
+}
+
+@container top (min-aspect-ratio: 4 / 1) {
+  .day-words {
+    width: fit-content;
+    max-width: min(72.8cqh, 100% - 2 * var(--edge));
+    margin: 0 var(--edge);
+    top: var(--edge);
+    padding: var(--space-4);
+    background: var(--card);
+    color: var(--text);
+  }
+
+  .day-wordmark {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- the railing */
+
+.railing {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0 var(--edge);
+  background: var(--wall);
+}
+
+.railing ul {
+  display: flex;
+  gap: var(--space-5);
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0;
+  border-bottom: 1px solid var(--wall-line);
+  list-style: none;
+}
+
+.railing li {
+  padding: 27px 0 20px;
+  border-bottom: 3px solid var(--eye);
+  font-size: var(--size-button);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Its little window: the pigeon stands on the line, and comes from above. */
+.railing-pigeon {
+  position: absolute;
+  right: max(var(--edge), (100% - var(--wide)) / 2);
+  bottom: 0;
+  width: 190px;
+  height: 160px;
+  pointer-events: none;
+}
+
+.railing-frame {
+  position: absolute;
+  /* The feet are at 90% of the studio's frame, and stand on the line. */
+  bottom: -9px;
+  left: -20px;
+  width: 192px;
+  height: 108px;
+}
+
+/* ------------------------------------------------------------------ the feed */
+
+.day {
+  --wide: 1180px;
+}
+
+.day-feed {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  align-items: start;
+  gap: clamp(16px, 2vw, 24px);
+  max-width: calc(var(--wide) + 2 * var(--edge));
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 36px) var(--edge) 0;
+}
+
+.day-also {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: var(--space-4);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (max-width: 860px) {
+  .day-feed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@property --fold {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 26px;
+}
+
+.topic {
+  position: relative;
+  padding: clamp(20px, 2.6vw, 34px);
+  background: var(--card);
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+  color: var(--text);
+  transition: --fold var(--duration-keep) var(--ease-land);
+}
+
+.topic::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--fold);
+  height: var(--fold);
+  background: var(--line);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  transition: background-color var(--duration-keep) var(--ease-fold);
+  content: "";
+}
+
+/* At night the pages are lighter than the wall, or they would sink into it. */
+@media (prefers-color-scheme: dark) {
+  .topic {
+    background: var(--raised);
+  }
+}
+
+.topic[data-kept] {
+  --fold: var(--corner-kept);
+}
+
+.topic[data-kept]::after {
+  background: var(--eye);
+}
+
+.topic[data-lead],
+.topic[data-open] {
+  grid-column: 1 / -1;
+}
+
+.topic-told {
+  margin-bottom: 10px;
+  padding-right: 56px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.topic h2 {
+  max-width: 30ch;
+  margin: 0;
+  font-family: var(--font-news), serif;
+  font-size: clamp(22px, 2vw, 26px);
+  font-weight: 600;
+  line-height: 1.17;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.topic[data-lead] h2 {
+  max-width: 24ch;
+  font-size: clamp(28px, 4.2vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+}
+
+.topic-glance {
+  max-width: 62ch;
+  margin-top: 12px;
+  font-family: var(--font-news), serif;
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.topic[data-lead] .topic-glance {
+  font-size: clamp(18px, 1.7vw, 21px);
+}
+
+.topic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 20px;
+}
+
+.topic-say {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-left: auto;
+}
+
+@media (max-width: 560px) {
+  .topic-say {
+    width: 100%;
+    margin-left: -10px;
+  }
+}
+
+.say {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font:
+    500 16px / 1.25 var(--font-interface),
+    sans-serif;
+  cursor: pointer;
+  transition: color var(--duration-state) var(--ease-fold);
+}
+
+.say:hover,
+.say[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.say svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+.say:hover .icon-corner,
+.say[aria-pressed="true"] .icon-corner {
+  fill: var(--eye);
+  stroke: var(--eye);
+}
+
+/* Unfolded */
+
+.tellings {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  animation: unfold var(--duration-unfold) var(--ease-fold);
+}
+
+@keyframes unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.tellings h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tellings ul {
+  columns: 2 340px;
+  column-gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tellings li {
+  break-inside: avoid;
+  border-top: 1px solid var(--line);
+}
+
+.tellings a {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.telling-source {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.telling-title {
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: underline transparent 2px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--duration-state) var(--ease-fold);
+}
+
+.tellings a:hover .telling-title {
+  text-decoration-color: var(--eye);
+}
+
+.telling-glance {
+  margin-top: 4px;
+  font-family: var(--font-news), serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.tellings > p {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Let go */
+
+.dropped {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 4px 18px;
+  border: 1px dashed var(--wall-line);
+  color: var(--on-wall-muted);
+}
+
+/* -------------------------------------------------------------------- the end */
+
+.day-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  max-width: calc(var(--wide) + 2 * var(--edge));
+  margin: 0 auto;
+  padding: clamp(40px, 6vw, 72px) var(--edge) 90px;
+  color: var(--on-wall-muted);
+}
+
+.day-end img {
+  height: 110px;
+}
+
+.day-end > div {
+  flex: 1 1 260px;
+}
+
+.day-end-title {
+  margin-bottom: 6px;
+  color: var(--on-wall);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.day-notice {
+  position: fixed;
+  bottom: var(--edge);
+  left: var(--edge);
+  z-index: 9;
+  max-width: calc(100vw - 2 * var(--edge));
+}
+
+/* Things that change places slide there; the rest of the screen stays still. */
+::view-transition-group(*) {
+  animation-duration: var(--duration-keep);
+  animation-timing-function: var(--ease-fold);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topic,
+  .topic::after,
+  .say,
+  .telling-title {
+    transition: none;
+  }
+
+  .tellings {
+    animation: none;
+  }
+}

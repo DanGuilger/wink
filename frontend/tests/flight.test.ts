@@ -1,34 +1,39 @@
 import { expect, test } from "vitest";
-import { Flight, GONE, PERCHED } from "../src/scene/flight.ts";
+import { Flight, GONE, type Moment, PERCHED } from "../src/pigeon/flight.ts";
 
-function land(flight: Flight): number {
-  let seconds = 0;
-  while (!flight.advance(0.05)) seconds += 0.05;
-  return seconds;
+function follow(flight: Flight): Moment[] {
+  const moments: Moment[] = [];
+  while (flight.moving) {
+    const moment = flight.advance(0.05);
+    if (moment) moments.push(moment);
+  }
+  return moments;
 }
 
-test("arrives, then rests without moving", () => {
-  const flight = new Flight();
-  expect(flight.moving).toBe(true);
+test("arrives, delivers on the way down, and rests", () => {
+  const flight = new Flight(false);
+  flight.comeHome();
 
-  land(flight);
-
+  expect(follow(flight)).toEqual(["delivers", "lands"]);
   expect(flight.time).toBe(PERCHED);
-  expect(flight.moving).toBe(false);
-  expect(flight.advance(1)).toBe(false);
-  expect(flight.time).toBe(PERCHED);
+  expect(flight.advance(1)).toBeUndefined();
 });
 
-test("leaves and comes all the way back", () => {
-  const flight = new Flight();
-  land(flight);
+test("leaves and stays away until it is called", () => {
+  const flight = new Flight(true);
+  flight.leave();
 
-  expect(flight.takeOff()).toBe(true);
-
-  expect(land(flight)).toBeGreaterThan(GONE);
-  expect(flight.time).toBe(PERCHED);
+  expect(follow(flight)).toEqual(["gone"]);
+  expect(flight.time).toBe(GONE);
+  expect(flight.away).toBe(true);
 });
 
-test("cannot take off while it is in the air", () => {
-  expect(new Flight().takeOff()).toBe(false);
+test("cannot turn around in the air", () => {
+  const flight = new Flight(true);
+  flight.leave();
+  flight.advance(0.5);
+
+  flight.comeHome();
+
+  expect(follow(flight)).toEqual(["gone"]);
 });

@@ -1,0 +1,159 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { inEveryWindow } from "./everyWindow.ts";
+
+const topic = (page: Page, title: RegExp) =>
+  page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+const lookAgain = (page: Page) => page.getByRole("button", { name: "Look again" });
+const LUMEN = /updates/;
+
+async function open(page: Page): Promise<void> {
+  await page.goto("/");
+  await expect(topic(page, LUMEN)).toBeVisible({ timeout: 30_000 });
+}
+
+/** Presses, and takes it back afterwards: every test shares one Wink. */
+async function say(page: Page, card: Locator, words: string): Promise<void> {
+  const heard = page.waitForResponse((answer) => answer.url().includes("/interest"));
+  await card.getByRole("button", { name: words }).click();
+  expect((await heard).status()).toBe(204);
+}
+
+test("tells what happened, with what more sites tell first", async ({ page }) => {
+  await open(page);
+
+  const first = page.getByRole("article").first();
+  await expect(first).toContainText("Told by 3 sites");
+  await expect(first.getByRole("heading", { level: 2 })).toHaveText(LUMEN);
+  await expect(page.getByRole("status")).toContainText("on 5 sites");
+  await expect(page.getByText("Deals:")).toHaveCount(0);
+});
+
+test("unfolds a topic into how each site tells it", async ({ page }) => {
+  await open(page);
+  const card = topic(page, /primary schools/);
+
+  await card.getByRole("button", { name: "Tell me more" }).click();
+
+  await expect(card.getByRole("link")).toHaveCount(2);
+  await expect(card.getByRole("link").first()).toHaveAttribute("target", "_blank");
+  await card.getByRole("button", { name: "Fold it back" }).click();
+  await expect(card.getByRole("link")).toHaveCount(0);
+});
+
+test("remembers what interests the reader", async ({ page }) => {
+  await open(page);
+  await say(page, topic(page, /battery/), "Interests me");
+
+  await page.reload();
+
+  const kept = topic(page, /battery/).getByRole("button", { name: "Interests me" });
+  await expect(kept).toHaveAttribute("aria-pressed", "true");
+  await say(page, topic(page, /battery/), "Interests me");
+});
+
+test("lets a topic go, and brings it back", async ({ page }) => {
+  await open(page);
+  await say(page, topic(page, /cranes/), "Not for me");
+  await expect(topic(page, /cranes/)).toHaveCount(0);
+
+  const heard = page.waitForResponse((answer) => answer.url().includes("/interest"));
+  await page.getByRole("button", { name: "Bring it back" }).click();
+  await heard;
+
+  await expect(topic(page, /cranes/)).toBeVisible();
+});
+
+test.describe("the live pigeon", () => {
+  // A small window, because test machines draw without a graphics card.
+  test.use({ viewport: { width: 480, height: 600 } });
+
+  test("goes out when asked and comes back with the news", async ({ page }) => {
+    test.setTimeout(90_000);
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (line) => line.type() === "error" && problems.push(line.text()));
+    await open(page);
+
+    await lookAgain(page).click();
+    await expect(lookAgain(page)).toBeDisabled();
+
+    await expect(lookAgain(page)).toBeEnabled({ timeout: 45_000 });
+    await expect(topic(page, LUMEN)).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test("becomes a picture where the browser cannot draw in 3D", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await open(page);
+
+    await expect(page.locator(".rooftop img")).toHaveAttribute("src", /pigeon/);
+    await expect(page.locator("canvas")).toHaveCount(0);
+  });
+});
+
+test("the window never talks to anything outside this computer", async ({ page }) => {
+  const visited = new Set<string>();
+  page.on("request", (request) => visited.add(new URL(request.url()).hostname));
+  await open(page);
+  await page.waitForTimeout(1000);
+
+  expect([...visited].filter(Boolean)).toEqual(["127.0.0.1"]);
+});
+
+test("shows its first words quickly on a slow processor", async ({ page }) => {
+  const browser = await page.context().newCDPSession(page);
+  // Four times slower is what Lighthouse uses for a modest device. Test machines in the
+  // cloud are slow already, so the limit leaves them some room.
+  await browser.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+
+  await page.goto("/");
+
+  const firstWords = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        new PerformanceObserver((list) => {
+          const paint = list.getEntriesByName("first-contentful-paint")[0];
+          if (paint) resolve(paint.startTime);
+        }).observe({ type: "paint", buffered: true });
+      }),
+  );
+  expect(firstWords).toBeLessThan(2500);
+});
+
+inEveryWindow("the day", open);
+
+test("an unfolded topic fits a small window", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 600 });
+  await open(page);
+  await topic(page, LUMEN).getByRole("button", { name: "Tell me more" }).click();
+
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(sideways).toBeLessThanOrEqual(0);
+});
+
+test.describe("looks the way it was designed", () => {
+  // The pictures were taken on Windows, and letters are drawn differently elsewhere.
+  test.skip(process.platform !== "win32", "screenshots are compared on Windows");
+
+  for (const { name, hour, size, theme } of [
+    { name: "day", hour: 12, size: { width: 1440, height: 900 }, theme: "light" },
+    { name: "night", hour: 22, size: { width: 1280, height: 720 }, theme: "dark" },
+    { name: "phone", hour: 18, size: { width: 390, height: 844 }, theme: "light" },
+  ] as const) {
+    test(name, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.clock.setFixedTime(new Date(2026, 0, 15, hour));
+      await open(page);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`${name}.png`, {
+        fullPage: true,
+        mask: [page.locator(".topic-told")], // it says how long ago
+      });
+    });
+  }
+});

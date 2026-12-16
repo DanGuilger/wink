@@ -11,7 +11,8 @@ import base64
 import json
 import sys
 from array import array
-from dataclasses import asdict, dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import bpy
@@ -23,7 +24,7 @@ sys.path.insert(0, str(HERE))  # Blender does not add the script's own folder
 import facets  # noqa: E402
 import model  # noqa: E402
 import stage  # noqa: E402
-from choreography import DURATION, START, Cue  # noqa: E402
+from choreography import DURATION, START, Cue, cue  # noqa: E402
 from page import mix, smooth  # noqa: E402
 
 STUDIO = HERE.parent
@@ -298,6 +299,37 @@ def _render_film(folder: Path) -> None:
         _render(folder / f"{frame:04d}.png")
 
 
+PERCHED = 4.8  # on the choreography's clock: landed and winked, head still tilted
+MUSCLES = {
+    "wink": {"wink": 1},
+    "crouch": {"crouch": 1},
+    "wings up": {"wing_open": 1, "flap": 0.95},
+    "wings down": {"wing_open": 1, "flap": -0.35},
+}
+
+
+def _rig(parts: list[model.Part], pack: Callable[[World], str]) -> dict:
+    """The perched pigeon at ease, and what each muscle adds, for the app to move live."""
+    settled = cue(PERCHED)
+    at_ease = replace(settled, head_yaw=0, head_tilt=0, wink=0, crouch=0, wing_open=0)
+    rest, _ = model.pose(parts, PERCHED, at_ease)
+    muscles = {}
+    for name, change in MUSCLES.items():
+        moved, _ = model.pose(parts, PERCHED, replace(at_ease, **change))
+        muscles[name] = pack([[b - a for a, b in zip(*pair)] for pair in zip(rest, moved)])
+    return {
+        "at": PERCHED - START,
+        "yaw": settled.head_yaw,
+        "tilt": settled.head_tilt,
+        "pivot": tuple(model.HEAD_PIVOT),
+        "head": [
+            round(weight, 3) for part in parts for weight in (part.head or [0] * len(part.uv))
+        ],
+        "rest": pack(rest),
+        "muscles": muscles,
+    }
+
+
 def _bake_for_web(parts: list[model.Part], path: Path) -> None:
     """Every vertex of every frame as 16-bit integers, with y pointing up.
 
@@ -314,16 +346,17 @@ def _bake_for_web(parts: list[model.Part], path: Path) -> None:
         uv += [round(axis, 4) for point in part.uv for axis in point]
         vertices += len(part.uv)
 
-    frames = round(DURATION * WEB_FPS) + 1
-    positions, cues = array("h"), []
-    for frame in range(frames):
-        world, now = model.pose(parts, START + frame / WEB_FPS)
-        for x, y, z in (point for points in world for point in points):
+    def pack(*worlds: World) -> str:
+        numbers = array("h")
+        for x, y, z in (point for world in worlds for points in world for point in points):
             for axis in (x, z, -y):
-                positions.append(max(-32767, min(32767, round(axis * units))))
-        cues.append([round(now.foil, 3), round(now.ink, 3)])
-    if sys.byteorder == "big":
-        positions.byteswap()
+                numbers.append(max(-32767, min(32767, round(axis * units))))
+        if sys.byteorder == "big":
+            numbers.byteswap()
+        return base64.b64encode(numbers.tobytes()).decode()
+
+    frames = round(DURATION * WEB_FPS) + 1
+    take = [model.pose(parts, START + frame / WEB_FPS) for frame in range(frames)]
     data = {
         "fps": WEB_FPS,
         "frames": frames,
@@ -331,11 +364,12 @@ def _bake_for_web(parts: list[model.Part], path: Path) -> None:
         "scale": 1 / units,
         "triangles": triangles,
         "uv": uv,
-        "cues": cues,
+        "cues": [[round(now.foil, 3), round(now.ink, 3)] for _, now in take],
         "camera": asdict(SHOTS["live"]),
         "lamps": {name: asdict(stand) for name, stand in stage.STANDS.items()},
         "skies": {name: asdict(sky) for name, sky in stage.SKIES.items()},
-        "positions": base64.b64encode(positions.tobytes()).decode(),
+        "positions": pack(*(world for world, _ in take)),
+        "rig": _rig(parts, pack),
     }
     path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
 

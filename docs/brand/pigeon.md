@@ -17,12 +17,29 @@ The model, the film and the animation are code: see the
 | Folding | Wink is reading and choosing |
 | Landing | The delivery has just arrived |
 | Waiting | All read, or nothing new |
-| Winking | Delivery ready, or a story kept |
+| Winking | Delivery ready, or a topic kept |
 | Leaving | Off to fetch more |
+
+## A character, not a decoration
+
+Wink takes part in what happens on screen:
+
+| You | Wink |
+|---|---|
+| Open the app, or ask it to look again | Flies off, comes back and throws the pages from its wings |
+| Move the pointer or the keyboard focus | Looks there |
+| Say a topic interests you | Nods and winks |
+| Say it does not | Shakes its head and ruffles, while the page falls |
+| Unfold a topic | Leans its head to listen |
+| Scroll down | Comes along and perches on the bar above the topics |
+| Do nothing | Stands still, and glances around once in a while |
 
 ## Rules
 
-- It works: it flies, delivers, waits. One wink per delivery.
-- It never sits on a story or reacts to one.
+- It works: it flies, delivers, waits. One wink per delivery, and one per topic
+  kept.
+- **It answers you, never the news.** It does not look happy or sad about what
+  happened, and never sits on a story.
+- Its gestures are short, never block anything and never ask for attention.
 - It never looks sad to bring you back.
 - It never gets clothes, hands or speech bubbles.

@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { Texture } from "three";
 import { expect, test } from "vitest";
 import skins from "../../studio/skins/skins.json" with { type: "json" };
-import { buildBird } from "../src/scene/bird.ts";
-import { GONE } from "../src/scene/flight.ts";
-import { decode, pose, type RecordingFile } from "../src/scene/recording.ts";
+import { buildBird } from "../src/pigeon/bird.ts";
+import { GONE } from "../src/pigeon/flight.ts";
+import { decode, pose, type RecordingFile } from "../src/pigeon/recording.ts";
 
-const file = JSON.parse(readFileSync("src/scene/pigeon.json", "utf8")) as RecordingFile;
+const file = JSON.parse(readFileSync("src/pigeon/pigeon.json", "utf8")) as RecordingFile;
 
 function tiny(): RecordingFile {
   const positions = btoa(

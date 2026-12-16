@@ -7,7 +7,7 @@
       "!**/*.md",
       "!studio/logo/facets.json",
       "!studio/logo/word.json",
-      "!frontend/src/scene/pigeon.json",
+      "!frontend/src/pigeon/pigeon.json",
       "!frontend/src/api/schema.ts"
     ]
   }

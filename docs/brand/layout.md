@@ -39,5 +39,7 @@ The breaking point comes from the shape of the window, not from a list of device
 - Use the sizes in `frontend/src/styles/base.css`, which follow the window.
 - Pictures that fill the window carry extra around the edges, so that there is
   always something to show. The rooftop has 60% more at each side and above.
+- A topic says enough to judge it at a glance, about ten seconds of reading: a title
+  and up to 40 words, always whole sentences. The rest unfolds.
 - Nothing moves to make room for something that arrives late: its place is kept
   from the start.

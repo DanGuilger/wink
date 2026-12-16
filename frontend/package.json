@@ -12,6 +12,7 @@
     "measure": "playwright test -c measure/measure.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
     "openapi-fetch": "^0.17.0",

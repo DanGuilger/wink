@@ -30,6 +30,7 @@ class Part:
     shape: Shape
     thickness: float = 0.0
     bevel: float = 0.0
+    head: list[float] | None = None  # how much each vertex follows the head
 
 
 def build() -> list[Part]:
@@ -39,9 +40,11 @@ def build() -> list[Part]:
     return parts + _tail()
 
 
-def pose(parts: Sequence[Part], t: float) -> tuple[list[list[Vector]], Cue]:
-    """World position of every vertex of every part at time t."""
-    now = cue(t)
+def pose(
+    parts: Sequence[Part], t: float, now: Cue | None = None
+) -> tuple[list[list[Vector]], Cue]:
+    """World position of every vertex of every part at time t, or as `now` says."""
+    now = now or cue(t)
     turn = Euler(now.rotation).to_matrix()
     pivot = Vector((0.3, 0, 3.6 if t < 4 else 3.4))
     crouch = Vector((0, 0, -now.crouch))
@@ -112,7 +115,8 @@ def _body() -> Part:
             points.append(_turn_head(point, weight * settled, now) if settled > 0.99 else point)
         return points
 
-    return Part("body", faces, materials, [page_uv(*p) for p in flat], shape, bevel=0.012)
+    uv = [page_uv(*p) for p in flat]
+    return Part("body", faces, materials, uv, shape, bevel=0.012, head=head_weight)
 
 
 def _zone(ring: int) -> str:
@@ -388,10 +392,11 @@ class Solid:
     def center(self) -> Vector:
         return sum(self.points, Vector()) / len(self.points)
 
-    def part(self, name: str, shape: Shape) -> Part:
+    def part(self, name: str, shape: Shape, on_head: bool = False) -> Part:
         materials = [self.material] * len(self.faces)
         uv = [NO_PRINT] * len(self.points)
-        return Part(name, self.faces, materials, uv, shape, bevel=0.008)
+        head = [1.0] * len(self.points) if on_head else None
+        return Part(name, self.faces, materials, uv, shape, bevel=0.008, head=head)
 
 
 def tube(a: Vector, b: Vector, r0: float, r1: float, material: str, sides: int = 6) -> Solid:
@@ -465,7 +470,7 @@ def _face() -> list[Part]:
     parts = []
     for solid in solids:
         winks = solid.material in ("eye", "pupil") and solid.center().y < 0
-        parts.append(solid.part(solid.material, _face_shape(solid, winks)))
+        parts.append(solid.part(solid.material, _face_shape(solid, winks), on_head=True))
     return parts
 
 

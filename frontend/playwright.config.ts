@@ -9,8 +9,11 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
   snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
-  webServer: {
-    command: `uv run --project ../backend wink --no-window --port ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/api/status`,
-  },
+  webServer: [
+    { command: "node e2e/sites/server.ts", url: "http://127.0.0.1:4618" },
+    {
+      command: `uv run --project ../backend wink --no-window --forget --sites e2e/sites/sites.json --port ${PORT}`,
+      url: `http://127.0.0.1:${PORT}/api/status`,
+    },
+  ],
 });

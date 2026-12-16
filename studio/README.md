@@ -93,6 +93,9 @@ camera or the light changes, record it again along with the rooftop pictures:
 blender -b --factory-startup -P studio/pigeon/studio.py -- web --out frontend/src/scene/pigeon.json
 ```
 
+That file also has the pigeon's muscles, which let the app move it live: the head, the
+wink, the wings and the crouch. `frontend/src/pigeon/mood.ts` decides when to use them.
+
 ## How the fold works
 
 The body is one continuous sheet. Its cross-sections are cut open along the

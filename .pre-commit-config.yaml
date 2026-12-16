@@ -1,12 +1,14 @@
 # The fast checks, before each commit. Turn them on once with:
 #   uv run --project backend pre-commit install
 default_install_hook_types: [pre-commit, commit-msg]
+# Biome and commitlint run through Node, because pnpm would try to install packages when
+# a commit leaves part of the changes out.
 repos:
   - repo: local
     hooks:
       - id: biome
         name: Biome
-        entry: pnpm exec biome check --files-ignore-unknown=true --no-errors-on-unmatched
+        entry: node node_modules/@biomejs/biome/bin/biome check --files-ignore-unknown=true --no-errors-on-unmatched
         language: system
         types: [text]
       - id: ruff-check
@@ -21,6 +23,6 @@ repos:
         types: [python]
       - id: commitlint
         name: Commit message
-        entry: pnpm exec commitlint --edit
+        entry: node node_modules/@commitlint/cli/cli.js --edit
         language: system
         stages: [commit-msg]

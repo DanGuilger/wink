@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { PerspectiveCamera, Vector3 } from "three";
 import { expect, test } from "vitest";
-import { GONE } from "../src/scene/flight.ts";
-import { stagePoint } from "../src/scene/light.ts";
-import { decode, pose, type RecordingFile } from "../src/scene/recording.ts";
+import { GONE } from "../src/pigeon/flight.ts";
+import { stagePoint } from "../src/pigeon/light.ts";
+import { decode, pose, type RecordingFile } from "../src/pigeon/recording.ts";
 
 const recording = decode(
-  JSON.parse(readFileSync("src/scene/pigeon.json", "utf8")) as RecordingFile,
+  JSON.parse(readFileSync("src/pigeon/pigeon.json", "utf8")) as RecordingFile,
 );
 const { position, target, lens, sides, above } = recording.camera;
 

@@ -13,6 +13,7 @@ The palette is a rooftop at six in the evening. Values are in
 | Tile | `#A83A16` | The rooftop |
 | Night | `#1A1420` | The city after dark |
 | Ink | `#1E1519` | The print |
+| Wall | `#211A30` | The building below the rooftop, behind the topics |
 
 **Eye orange is the brand's signal.** It marks what is active and what is for
 you. It is never decoration, and it never counts unread items.

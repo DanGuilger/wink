@@ -4,14 +4,15 @@ What the interface costs, measured on both profiles of
 [decision 0002](decisions/0002-local-models-and-modest-hardware.md). Run
 `pnpm build` and `pnpm measure` to get these numbers for your own machine.
 
-## The landing
+## Out for news and back
 
-The heaviest moment in the app: the page folds into the pigeon and lands. Lower
-is better; 16.7 ms is 60 frames per second.
+The heaviest moment in the app: the pigeon takes off, comes back as a page, folds,
+lands, and the topics fly from its wings to their places. Lower is better; 16.7 ms is
+60 frames per second.
 
 | Machine | 1366 × 768 | 1920 × 1080 |
 |---|---|---|
-| Modest | 16.7 ms | 33.3 ms |
+| Modest | 16.7 ms | 16.7 ms |
 | GPU | 4.2 ms | 4.2 ms |
 
 Median time per frame, 2026-12-16, Google Chrome, Windows 10.
@@ -25,16 +26,21 @@ Median time per frame, 2026-12-16, Google Chrome, Windows 10.
 
 The window draws as smoothly as Chrome: 4.3 ms per frame on the GPU profile.
 
+## The news
+
+Reading 67 sites took 5 seconds, and putting 1,300 stories into topics 0.15 seconds, on
+the GPU profile. Sites that have nothing new answer without sending anything.
+
 ## Memory
 
-About 540 MB with the window open, 2026-12-16, GPU profile. Windows counts the
-parts the processes share more than once, so the real figure is lower. Python is
-117 MB of it and Edge's engine is the rest.
+About 570 MB with the window open, 2026-12-16, GPU profile. Windows counts the
+parts the processes share more than once, so the real figure is lower. Most of
+it is Edge's engine.
 
 ## What keeps it light
 
-- **At rest it costs nothing.** Once the pigeon has landed, no frame is drawn
-  until something changes.
+- **At rest it costs nothing.** A perched pigeon is drawn only when it moves: when you
+  do something, and for a second now and then when it looks around.
 - **It adapts.** When frames take longer than 22 ms, the scene is drawn with
   fewer pixels. If it still runs under 20 frames per second, a picture takes its
   place.
