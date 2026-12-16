@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))  # Blender does not add the script's own folder
 import facets  # noqa: E402
 import model  # noqa: E402
 import stage  # noqa: E402
-from choreography import DURATION, Cue  # noqa: E402
+from choreography import DURATION, START, Cue  # noqa: E402
 from page import mix, smooth  # noqa: E402
 
 STUDIO = HERE.parent
@@ -40,6 +40,10 @@ class Shot:
     position: tuple[float, float, float]
     target: tuple[float, float, float]
     lens: float
+    # Extra picture past the 16:9 frame, as shares of its width and height, so that
+    # windows of any shape have something to show.
+    sides: float = 0
+    above: float = 0
 
 
 # The film opens wide on the page, moves in for the wink, opens for the take-off.
@@ -50,7 +54,7 @@ SHOTS = {
     "rooftop": Shot((12.6, -19.5, 5.4), (-1.2, 0, 4.6), 40),
     "portrait": Shot((9.5, -15, 7.2), (2.1, 0, 5.7), 62),
     "profile": Shot((8.5, -23.5, 5.4), (-0.8, 0, 4.2), 62),
-    "live": Shot((12.5, -20.5, 5.2), (-3.6, 0, 4.9), 36),
+    "live": Shot((12.5, -20.5, 5.2), (-3.6, 0, 4.9), 36, sides=0.6, above=0.6),
     "key-art": Shot((3.0, -23, 5.9), (-0.1, 0, 3.95), 45),
 }
 COMMANDS = {
@@ -76,12 +80,13 @@ def main() -> None:
     camera = stage.add_camera()
     if args.command == "plate":
         _place(camera, SHOTS["live"], FOCUS)
+        _widen(camera, SHOTS["live"])
         _render(args.out)
         return
 
     take = [
-        model.pose(parts, key / (FILM_FPS * KEYS_PER_FRAME))
-        for key in range(int(DURATION * FILM_FPS * KEYS_PER_FRAME) + 2)
+        model.pose(parts, START + key / (FILM_FPS * KEYS_PER_FRAME))
+        for key in range(round(DURATION * FILM_FPS) * KEYS_PER_FRAME + 2)
     ]
     pigeon = _animate(parts, take, _skin(args.skin))
     if args.command == "film":
@@ -94,6 +99,7 @@ def main() -> None:
     bpy.context.scene.frame_set(frame)
     shot = SHOTS["key-art" if args.command == "key-art" else args.shot]
     _place(camera, shot, now.position + FOCUS)
+    _widen(camera, shot)
     if args.command == "key-art":
         _perch_on_the_word(pigeon)
     if args.command == "facets":
@@ -115,7 +121,7 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument("--skin", default="newsprint", help="a name from skins.json")
     parser.add_argument("--sky", default="dusk", choices=stage.SKIES)
     parser.add_argument("--shot", default="rooftop", choices=SHOTS)
-    parser.add_argument("--time", type=float, default=4.0, help="seconds into the film")
+    parser.add_argument("--time", type=float, default=5.0, help="seconds into the film")
     parser.add_argument("--width", type=int, default=1920)
     parser.add_argument("--samples", type=int, default=128)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
@@ -193,7 +199,7 @@ def _moving_mesh(
 
 def _film_camera(camera: bpy.types.Object, take: list[Sample]) -> None:
     for frame, (_, now) in enumerate(take[::KEYS_PER_FRAME]):
-        t = frame / FILM_FPS
+        t = START + frame / FILM_FPS
         moving_in = _between(WIDE, CLOSE, smooth(1.6, 4.1, t))
         shot = _between(moving_in, AWAY, smooth(5.1, 6.3, t))
         _place(camera, shot, now.position + FOCUS)
@@ -217,6 +223,16 @@ def _place(camera: bpy.types.Object, shot: Shot, focus: Vector) -> None:
     camera.rotation_quaternion = stage.aim(position, Vector(shot.target))
     camera.data.lens = shot.lens
     camera.data.dof.focus_distance = (focus - position).length
+
+
+def _widen(camera: bpy.types.Object, shot: Shot) -> None:
+    """Make room past the frame without moving what is inside it."""
+    render = bpy.context.scene.render
+    sides, above = 1 + 2 * shot.sides, 1 + shot.above
+    width, height = render.resolution_x * sides, render.resolution_y * above
+    camera.data.shift_y = (height - render.resolution_y) / 2 / width
+    camera.data.sensor_width *= sides
+    render.resolution_x, render.resolution_y = round(width), round(height)
 
 
 def _perch_on_the_word(pigeon: list[bpy.types.Object]) -> None:
@@ -277,7 +293,7 @@ def _render_film(folder: Path) -> None:
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.42
     folder.mkdir(parents=True, exist_ok=True)
-    for frame in range(int(DURATION * FILM_FPS)):
+    for frame in range(round(DURATION * FILM_FPS)):
         scene.frame_set(frame)
         _render(folder / f"{frame:04d}.png")
 
@@ -298,10 +314,10 @@ def _bake_for_web(parts: list[model.Part], path: Path) -> None:
         uv += [round(axis, 4) for point in part.uv for axis in point]
         vertices += len(part.uv)
 
-    frames = int(DURATION * WEB_FPS) + 1
+    frames = round(DURATION * WEB_FPS) + 1
     positions, cues = array("h"), []
     for frame in range(frames):
-        world, now = model.pose(parts, frame / WEB_FPS)
+        world, now = model.pose(parts, START + frame / WEB_FPS)
         for x, y, z in (point for points in world for point in points):
             for axis in (x, z, -y):
                 positions.append(max(-32767, min(32767, round(axis * units))))

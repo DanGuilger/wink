@@ -13,7 +13,7 @@ The model, the film and the animation are code: see the
 
 | Pose | Moment in the app |
 |---|---|
-| Arriving (flat page) | The day's edition is on its way |
+| Arriving (flat page, blown in over the reader's shoulder) | The day's edition is on its way |
 | Folding | Wink is reading and choosing |
 | Landing | The delivery has just arrived |
 | Waiting | All read, or nothing new |

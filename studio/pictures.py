@@ -13,11 +13,12 @@ OUT = STUDIO / "out"
 ASSETS = STUDIO.parent / "docs" / "brand" / "assets"
 ROOFTOP = STUDIO.parent / "frontend" / "src" / "scene" / "rooftop"
 
-# The last frames fade into the first ones, so the film loops without a jump.
+# The sky is empty in the last frames and in the first ones, so one fades into the other
+# and the film loops without a jump.
 LOOP = (
-    "[0]trim=start_frame=10:end_frame=186,setpts=PTS-STARTPTS,fps=24,settb=1/24[film];"
+    "[0]trim=start_frame=10:end_frame=222,setpts=PTS-STARTPTS,fps=24,settb=1/24[film];"
     "[1]trim=end_frame=10,setpts=PTS-STARTPTS,fps=24,settb=1/24[start];"
-    "[film][start]xfade=transition=fade:duration=0.4166:offset=6.9166,scale=960:-2:flags=lanczos"
+    "[film][start]xfade=transition=fade:duration=0.4166:offset=8.4166,scale=960:-2:flags=lanczos"
 )
 WEBP = ["-c:v", "libwebp_anim", "-quality", "82", "-compression_level", "6", "-loop", "0"]
 

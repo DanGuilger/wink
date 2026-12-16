@@ -296,7 +296,8 @@ def _city(sky: Sky) -> None:
     ]
     points: list[tuple[float, float, float]] = []
     faces: list[tuple[int, ...]] = []
-    for column in range(-14, 12):
+    # The middle comes first, so more city at the sides never moves the houses in it.
+    for column in (*range(-14, 12), *range(-40, -14), *range(12, 22)):
         for row in range(1, 17):
             x = column * 13 + dice.uniform(-2, 2)
             y = row * 13 + 8 + dice.uniform(-2, 2)
