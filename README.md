@@ -7,10 +7,11 @@
 **A carrier pigeon for your news.** Every day it flies across the internet,
 brings back only what matters to you, and tells no one what you read.
 
-Wink is an open-source news dashboard that runs entirely on your own computer.
-You say what you care about and each interest becomes a tab: technology,
-finance, games, pop culture. A small local model chooses the stories, and what
-you keep or toss teaches it to choose better.
+Wink is an open-source program that reads the news so you do not have to. Each
+theme you care about becomes a feed of what happened today, told by Wink in a few
+plain sentences, not a list of links. Open a topic to know more, ask about it, or
+say it does not interest you. It all runs on your own computer, with a small local
+model.
 
 <p align="center">
   <img src="docs/brand/assets/film.webp" width="960" alt="A newspaper page drifts over the rooftops, folds itself into a pigeon, lands, winks and flies away">
@@ -50,6 +51,8 @@ click and needs none of the tools above.
   card. If no model can run, Wink still works.
 - **Measured, not claimed.** Wink carries its own evaluation and will publish
   how well it chooses, next to simpler methods and larger models.
+- **Nothing without a source.** Every sentence points to the story it came from, and
+  Wink says when it does not know.
 - **Calm.** No infinite scroll, no streaks, no "breaking". One delivery, and
   then you are done.
 
@@ -80,10 +83,10 @@ A new skin is one image and four values.
 | Version | What arrives | |
 |---|---|---|
 | Foundation | Decisions, identity, a skeleton that opens | **Now** |
-| `0.1` | One tab of technology news, and a Windows installer | |
-| `0.2` – `0.4` | Evaluation, the local model, learning from you | |
-| `0.5` – `0.7` | More tabs, finance, the welcome journey | |
-| `0.8` – `1.0` | Background updates, Portuguese, a finished installer | |
+| `0.1` | The technology topics of the day, and a Windows installer | |
+| `0.2` – `0.5` | Wink tells you what happened, learns from you and answers questions | |
+| `0.6` – `0.8` | Games, pop culture, finance, the welcome journey | |
+| `0.9` – `1.0` | Background updates, Portuguese, a finished installer | |
 
 ## Look inside
 

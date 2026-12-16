@@ -2,7 +2,7 @@
 
 Wink grows one block at a time. A block is about one week of work, adds one
 capability and ends with something a person can open and use. Block N ships
-as version `0.N`; block 10 ships as `1.0`.
+as version `0.N`; the last one ships as `1.0`.
 
 **Current block: 0 · Foundation**
 
@@ -41,77 +41,94 @@ Get the ground ready before any feature.
   command, CI is green on both systems, and the first end-of-session ritual
   has been done.
 
-### Core: one tab done well
+### Core: one theme done well
 
-#### Block 1 · One tab, no AI · `0.1`
-Prove the whole path: fetch news and show them in a tab.
-- A minimal profile with one interest (technology), a few news sources,
-  collection, duplicate removal and local storage.
+Wink [tells you what happened](decisions/0007-what-happened-not-links.md), topic by
+topic, instead of listing links. Technology
+comes first, and the rest of the plan repeats what works in it.
+
+#### Block 1 · The topics of the day · `0.1`
+Know what happened today, before any model.
+- [Every good technology source](decisions/0008-news-sources.md) in English and
+  Portuguese, read directly. Wink notices when one stops working.
+- Reports of the same story become one topic. Promotions stay out.
+- Topics ordered by how many sources tell them and how recent they are.
+- The screen of the day, designed and approved before it is built.
 - The first Windows installer around `Wink.exe`, with a shortcut in the Start
   menu. It brings Edge's engine to the few computers without it.
 - release-please, postponed from block 0 because `0.1` is the first version
   there is to release.
-- **Done when:** you install Wink, open it from the Start menu and read real
-  technology news, newest first.
+- **Done when:** you install Wink, open it from the Start menu and see the
+  technology topics of the day, each with the sites that tell it.
 
 #### Block 2 · A ruler before the model · `0.2`
-Know how to measure before using AI.
-- A golden set: news you mark as relevant or not.
-- An evaluation that scores the ordering without AI.
-- **Done when:** there is a baseline score that anyone can reproduce with one
-  command.
+Know how to measure before trusting a model.
+- A golden set: days of real news with the topics that mattered.
+- Two scores: how well the topics are chosen, and how many sentences of a summary
+  are really in its sources.
+- **Done when:** anyone can repeat both scores with one command.
 
-#### Block 3 · Wink starts choosing · `0.3`
-The local model ranks by relevance and summarizes.
-- Ranking by the local model, a short summary per news item, comparison with
-  the block 2 baseline.
-- **Done when:** the local model beats the baseline and processing fits the
+#### Block 3 · Wink tells you what happened · `0.3`
+The local model writes; the sources keep it honest.
+- An opening for the day and a short text per topic, in Wink's voice, with the
+  source of every sentence. Written ahead of time, in the background.
+- Without a model, the topics and headlines of block 1 stay.
+- **Done when:** the summaries reach the faithfulness agreed in block 2, on the
   modest hardware profile.
 
-#### Block 4 · Feedback · `0.4`
-The profile learns from you.
-- Keep and toss on every news item; the profile adjusts from them.
-- **Done when:** a test proves that feedback changes the ordering.
+#### Block 4 · What interests you · `0.4`
+Wink learns from you.
+- "Interests me" and "does not interest me" on every topic. Wink shows what it
+  learned and lets you correct it.
+- **Done when:** a test proves that the answers change the next day.
 
-### Expansion: more tabs
+#### Block 5 · Ask Wink · `0.5`
+Talk about a topic to understand it.
+- Questions about a topic, answered from the news Wink brought.
+- It says when the news do not have the answer, and never gives advice on money,
+  health or law.
+- **Done when:** it passes a set of hard questions, and the first word arrives in
+  under two seconds on the modest hardware profile.
 
-#### Block 5 · More tabs · `0.5`
-An interest becomes a tab through configuration.
-- Games and pop culture tabs, on the same mechanism as technology.
-- **Done when:** adding a new tab needs no new code.
+### Expansion: more themes
 
-#### Block 6 · Finance · `0.6`
-The first tab that uses your own data.
+#### Block 6 · Games and pop culture · `0.6`
+A theme becomes configuration.
+- Each one starts with its own survey of sources.
+- **Done when:** adding a theme needs no new code.
+
+#### Block 7 · Finance · `0.7`
+The first theme that uses your own data.
 - A portfolio typed in or imported from a spreadsheet, mapping from ticker to
   company, news and official company filings filtered by the portfolio.
 - **Done when:** news about an asset you hold shows up, and news about one you
   do not hold does not.
 
-#### Block 7 · Welcome journey · `0.7`
+#### Block 8 · Welcome journey · `0.8`
 Build your profile in a few minutes, the way Pinterest does on first sign-up.
 - Starts with research on how other apps run their onboarding.
 - A grid of interest cards (pick at least three), related suggestions after
   each pick, quick questions (languages, portfolio, what to ignore), an
   optional free-text field the local model uses to refine the profile, and a
-  final review of the tabs it built.
+  final review of the themes it built.
 - **Done when:** a new person ends up with a ready profile in a few minutes,
   without editing a file.
 
 ### Maturity: for other people
 
-#### Block 8 · On its own in the background · `0.8`
+#### Block 9 · On its own in the background · `0.9`
 You open it and everything is ready.
-- Automatic updates through the day, and a *Today* tab with the best of every
-  tab.
+- Automatic updates through the day, and a *Today* page with the best of every
+  theme.
 - Closing the window leaves Wink next to the clock.
-- **Done when:** the app updates without you running anything.
+- **Done when:** the day is ready without you running anything.
 
-#### Block 9 · Other languages · `0.9`
+#### Block 10 · Other languages · `0.10`
 The whole app in Portuguese, and ready for more languages.
 - Interface translated to pt-BR, evaluation reported per language.
 - **Done when:** no interface text lives outside the translation catalog.
 
-#### Block 10 · For other people · `1.0`
+#### Block 11 · For other people · `1.0`
 Anyone can install it and use it.
 - Automatic updates, a signed installer if we can get a certificate, first-run
   guide, README with a demo.
