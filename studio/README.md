@@ -56,7 +56,13 @@ Needs [uv](https://docs.astral.sh/uv/).
 uv run studio/logo/draw.py
 ```
 
-It reads `logo/facets.json`, which comes from the model in the middle of the
+Then bring the program's icon up to date:
+
+```sh
+uv run studio/logo/icon.py
+```
+
+`draw.py` reads `logo/facets.json`, which comes from the model in the middle of the
 wink. Rebuild that file only when the pigeon itself changes:
 
 ```sh
