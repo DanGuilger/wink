@@ -91,6 +91,21 @@ smart-home brand (a trademark search is pending); teal is Perplexity's.
 - **Homing.** Pigeons combine sun compass, magnetic and olfactory cues and
   landmarks, and keep faithfully to learned routes.
 
+## Building the pigeon in 3D
+
+Tried on 2026-12-16, after two rejected drafts drawn in vector code.
+
+- **Blender 4.5, driven by scripts**, gives film-quality stills and video. Its
+  standard material already simulates thin-film interference, so each facet of
+  the neck shows its own color depending on the angle.
+- **The same geometry runs live in the browser** with three.js, about 700
+  vertices, over a background rendered in Blender, and stays close to the film.
+- **The page really folds.** The body is one continuous sheet that rolls up, so
+  the headline read on the page ends up wrapped around the pigeon.
+- **The logo comes from the model:** its visible facets, projected and cut into
+  vector shapes.
+- Not measured yet: the live scene on the modest hardware profile.
+
 ## Sources
 
 - Render: https://render.com and its `_next/static` bundles; brand kit linked
