@@ -1,6 +1,14 @@
 node_modules/
 __pycache__/
 .venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Built interface and test reports
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
 
 # Renders made while working in the studio
 /studio/out/

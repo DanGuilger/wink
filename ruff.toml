@@ -1,7 +1,12 @@
 line-length = 96
-target-version = "py311" # the Python inside Blender 4.5
-src = ["studio/pigeon"]
+target-version = "py313"
+src = ["backend/src", "studio/pigeon"]
+
+[per-file-target-version]
+"studio/**" = "py311" # the Python inside Blender 4.5
 
 [lint]
 select = ["E", "F", "I", "B", "UP"]
-ignore = ["B905"] # zip() without strict: most pairs here are uneven on purpose
+
+[lint.per-file-ignores]
+"studio/**" = ["B905"] # zip() without strict: most pairs there are uneven on purpose
