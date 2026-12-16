@@ -33,7 +33,9 @@ pnpm install
 pnpm start
 ```
 
-Wink opens in your browser, under the sky of whatever time it is.
+Wink opens in its own window, under the sky of whatever time it is. On Linux that
+window needs GTK or Qt with a web engine; without them, Wink opens in your
+browser. A Windows installer comes with `0.1`.
 
 ![Wink at dusk: the newsprint pigeon on the rooftop, next to the words "Ready to fly."](docs/app.jpg)
 
@@ -75,10 +77,10 @@ A new skin is one image and four values.
 | Version | What arrives | |
 |---|---|---|
 | Foundation | Decisions, identity, a skeleton that opens | **Now** |
-| `0.1` | One tab of technology news | |
+| `0.1` | One tab of technology news, and a Windows installer | |
 | `0.2` – `0.4` | Evaluation, the local model, learning from you | |
 | `0.5` – `0.7` | More tabs, finance, the welcome journey | |
-| `0.8` – `1.0` | Background updates, Portuguese, easy install | |
+| `0.8` – `1.0` | Background updates, Portuguese, a finished installer | |
 
 ## Look inside
 
