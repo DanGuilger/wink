@@ -1,0 +1,10 @@
+{
+  "newsprint": { "name": "Newsprint", "ink": "#20242C", "roughness": 0.85, "coat": 0 },
+  "airmail": { "name": "Airmail", "ink": "#1F3C9A", "roughness": 0.8, "coat": 0 },
+  "plumage": { "name": "Plumage", "ink": "#12151D", "roughness": 0.62, "coat": 0 },
+  "lacquer": { "name": "Lacquer", "ink": "#C79A3E", "roughness": 0.28, "coat": 0.7 },
+  "map": { "name": "Map", "ink": "#E8491B", "roughness": 0.82, "coat": 0 },
+  "blueprint": { "name": "Blueprint", "ink": "#EAF2FF", "roughness": 0.8, "coat": 0 },
+  "star-chart": { "name": "Star chart", "ink": "#E9C267", "roughness": 0.6, "coat": 0 },
+  "sheet-music": { "name": "Sheet music", "ink": "#16131A", "roughness": 0.85, "coat": 0 }
+}
