@@ -1,10 +1,15 @@
 # The pigeon
 
+![A newspaper page folds itself into a pigeon, lands, winks and flies away](assets/film.webp)
+
 A real street pigeon, made of paper: full chest, small head, short beak, two
 ink bars on each wing. The body is a single printed page; only the neck shines.
 
 - The neck uses thin-film interference, the same physics as the real feather.
 - An aluminium capsule on the leg carries the delivery.
+
+The model, the film and the animation are code: see the
+[studio](../../studio/README.md).
 
 | Pose | Moment in the app |
 |---|---|
