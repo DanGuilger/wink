@@ -21,6 +21,9 @@ local model picks the news.
 | `docs/roadmap.md` | The block plan, its status and the retrospectives |
 | `docs/decisions/` | One file per accepted decision |
 | `docs/brand/` | The brand book and its exact values, `tokens.json` |
+| `docs/performance.md` | What the interface costs, measured |
+| `backend/` | The API and everything that touches data, in Python |
+| `frontend/` | The interface, in TypeScript and React |
 | `studio/` | The sources of the pigeon, the skins and the logo |
 | `CONTRIBUTING.md` | How people help, and how to make a skin |
 | `AGENTS.md` | These rules |
@@ -111,8 +114,7 @@ Mandatory before any coding session ends:
 
 - Tests and CI on Windows and Linux from the first line of code.
 - Tests never touch the network or a real model.
-- Run `pnpm check` and `pnpm test` before every commit (both arrive with the
-  app skeleton in block 0). The tools behind them are in
-  [decision 0004](docs/decisions/0004-tooling-and-quality-checks.md).
+- Run `pnpm check` and `pnpm test` before every commit. The tools behind them
+  are in [decision 0004](docs/decisions/0004-tooling-and-quality-checks.md).
 - A change to the interface updates its screenshot baselines on purpose, in
   the same commit.

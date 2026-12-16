@@ -24,9 +24,13 @@ Get the ground ready before any feature.
   clean sources for the 3D model, the skins and the logo
   ([studio](../studio/README.md)), contribution guide, issue and pull request
   templates.
-- [ ] GitHub page: description, topics, issue labels and social image.
-- [ ] App skeleton that opens on the rooftop scene, with CI on Windows and
-  Linux. The scene is measured on the modest hardware profile.
+- [x] GitHub page: description, topics and issue labels.
+- [ ] Social image, uploaded by hand in the repository settings
+  (`docs/brand/assets/social.png`).
+- [x] App skeleton that opens on the rooftop scene, with the same checks on
+  every commit and in CI.
+- [x] The scene [measured](performance.md) without a graphics card.
+- [ ] CI green on Windows and Linux.
 - **Done when:** every decision above is recorded, the skeleton opens with one
   command, CI is green on both systems, and the first end-of-session ritual
   has been done.
@@ -37,6 +41,8 @@ Get the ground ready before any feature.
 Prove the whole path: fetch news and show them in a tab.
 - A minimal profile with one interest (technology), a few news sources,
   collection, duplicate removal and local storage.
+- release-please, postponed from block 0 because `0.1` is the first version
+  there is to release.
 - **Done when:** you open the app and read real technology news, newest first.
 
 #### Block 2 · A ruler before the model · `0.2`
@@ -105,6 +111,7 @@ Anyone can install it and use it.
 Ideas that are outside the current block wait here.
 
 - Skin picker inside the app.
+- Measuring on a real weaker computer, not only on a limited strong one.
 - Trademark search for the name "Wink" before the first public release: a
   smart-home brand already uses it.
 
