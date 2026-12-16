@@ -1,4 +1,9 @@
-"""One take, 8.4 seconds: the page drifts in, folds, lands, winks and leaves."""
+"""One take, 9.4 seconds: the wind brings a page, which folds, lands, winks and leaves.
+
+Nothing appears from nowhere. The page starts behind the camera, where no window of
+any shape can see it, and the pigeon is past the edge of the picture when it ends.
+The clock reads 0 when the page is already in view, so the take starts before that.
+"""
 
 import math
 from dataclasses import dataclass
@@ -7,7 +12,9 @@ from mathutils import Vector
 
 from page import smooth
 
-DURATION = 8.4
+START, END = -1.0, 8.4
+DURATION = END - START
+ON_THE_ROOF = 1.05  # the page has slowed down and starts to fold
 TAKE_OFF = 5.52
 
 
@@ -89,11 +96,14 @@ def _path(t: float, flap_speed: float) -> tuple[Vector, tuple[float, float, floa
     loose = 1 - smooth(1.2, 2.4, t)  # the page still belongs to the wind
     position = Vector(
         (
-            -13 * (1 - smooth(-1.3, 0.95, t)) - 4.6 * away + 0.5 * math.sin(t * 1.7) * away,
+            -4.6 * away + 0.5 * math.sin(t * 1.7) * away,
             1.5 * away,
             4.4 * away**1.15 + 0.35 * math.sin(t * 2.3) * away,
         )
     )
+    # Blown in over the reader's shoulder, fast at first and braking over the roof.
+    behind = 1 - min(1, (t - START) / (ON_THE_ROOF - START))
+    position += Vector((23.5, -24.5, 4.5)) * behind**2.4
     roll = 1.12 * (1 - smooth(1.1, 2.6, t)) + 0.10 * math.sin(t * 2.1) * loose
     braking = 0.34 * smooth(1.9, 2.5, t) * (1 - smooth(2.75, 3.05, t))
     pitch = -0.16 * math.sin(t * 1.6 + 0.4) * loose - braking

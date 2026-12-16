@@ -13,6 +13,9 @@ arrives. Everything else is short and quiet, and the reading area stays still.
 
 Curves are in [`tokens.json`](tokens.json).
 
+- **Nothing appears from nowhere, and nothing vanishes.** Whatever arrives comes
+  from outside the window, unfolds from something already there, or was in its
+  place from the start. Whatever leaves goes all the way out.
 - Only the pigeon and the waiting sheet may loop.
 - Scenes pause when they are off screen or the window is hidden.
 - With reduced motion on, every movement becomes a plain switch and no

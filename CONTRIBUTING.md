@@ -32,7 +32,7 @@ A skin is the sheet of paper the pigeon is folded from.
 4. See it both ways, open and folded:
 
    ```sh
-   blender -b --factory-startup -P studio/pigeon/studio.py -- still --skin your-skin --time 0.9 --out studio/out/open.png
+   blender -b --factory-startup -P studio/pigeon/studio.py -- still --skin your-skin --time 1.9 --out studio/out/open.png
    blender -b --factory-startup -P studio/pigeon/studio.py -- still --skin your-skin --out studio/out/folded.png
    ```
 

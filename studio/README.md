@@ -25,7 +25,7 @@ On Windows, `blender` is usually
 
 | Command   | What you get                                                                  |
 | --------- | ----------------------------------------------------------------------------- |
-| `still`   | One picture. Try `--skin map`, `--sky night`, `--shot portrait`, `--time 2.1` |
+| `still`   | One picture. Try `--skin map`, `--sky night`, `--shot portrait`, `--time 3.1` |
 | `film`    | Every frame of the film, into the folder given by `--out`                     |
 | `key-art` | The pigeon perched on the folded word                                         |
 | `plate`   | The empty rooftop, to go behind the live pigeon                               |
@@ -66,7 +66,7 @@ uv run studio/logo/icon.py
 wink. Rebuild that file only when the pigeon itself changes:
 
 ```sh
-blender -b --factory-startup -P studio/pigeon/studio.py -- facets --shot profile --time 4.46 --width 1600 --out studio/logo/facets.json
+blender -b --factory-startup -P studio/pigeon/studio.py -- facets --shot profile --time 5.46 --width 1600 --out studio/logo/facets.json
 ```
 
 ## Refresh the pictures
@@ -80,7 +80,7 @@ of these renders:
 | `key-art` | `key-art.png` |
 | `still --skin <name>`, once per skin | `skin-<name>.png` |
 | `plate --sky <name>`, once per sky | `rooftop-<name>.png` |
-| `still --shot live --time 4.1 --sky <name>`, once per sky | `rooftop-<name>-pigeon.png` |
+| `still --shot live --time 5.1 --sky <name>`, once per sky | `rooftop-<name>-pigeon.png` |
 
 ```sh
 uv run studio/pictures.py
