@@ -25,6 +25,7 @@ Three rules hold it together:
 | 8 | [Skins](skins.md) | Accepted |
 | 9 | [Motion](motion.md) | Accepted |
 | 10 | [Voice](voice.md) | Accepted |
+| 11 | [Layout](layout.md) | Proposed |
 
 Exact values live in [`tokens.json`](tokens.json); the front end reads them
 from there. The evidence behind the choices is in [research.md](research.md).

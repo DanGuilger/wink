@@ -45,7 +45,7 @@ def show(address: str) -> None:
         address,
         width=1280,
         height=800,
-        min_size=(380, 560),
+        min_size=(400, 600),
         hidden=True,  # until there is something to see
         text_select=True,
         zoomable=True,

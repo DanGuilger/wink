@@ -17,7 +17,7 @@ import recordingUrl from "./pigeon.json?url";
 import { decode, type Recording } from "./recording.ts";
 import type { Sky } from "./sky.ts";
 
-const SHAPE = 16 / 9; // of the rooftop pictures
+const SHAPE = 16 / 9; // of the frame
 const EXPOSURE = 1.12; // matches Blender's medium high contrast look
 // What the sun's shadow covers: left, right, top, bottom, near, far.
 const SHADOW_AREA: [number, number, number, number, number, number] = [-12, 12, 12, -12, 1, 50];
@@ -25,7 +25,8 @@ const SHADOW_AREA: [number, number, number, number, number, number] = [-12, 12, 
 interface LivePigeonProps {
   sky: Sky;
   flights: number;
-  picture: RefObject<HTMLImageElement | null>;
+  /** The 16:9 frame the camera was composed for, wherever the window put it. */
+  frame: RefObject<HTMLElement | null>;
   onTakeOff: () => void;
   onLand: () => void;
   onTooSlow: () => void;
@@ -70,7 +71,7 @@ export default function LivePigeon(props: LivePigeonProps) {
 
 type StageProps = LivePigeonProps & { recording: Recording; pacer: Pacer };
 
-function Stage({ recording, pacer, sky, flights, picture, ...tell }: StageProps) {
+function Stage({ recording, pacer, sky, flights, frame, ...tell }: StageProps) {
   const { invalidate, setDpr } = useThree();
   const sheet = useLoader(TextureLoader, newsprint);
   const bird = useMemo(() => {
@@ -82,7 +83,7 @@ function Stage({ recording, pacer, sky, flights, picture, ...tell }: StageProps)
   const told = useRef(tell);
   told.current = tell;
 
-  useCameraOnPicture(recording, picture);
+  useCameraOnFrame(recording, frame);
   useSurroundings(recording, sky);
   useEffect(() => () => bird.dispose(), [bird]);
 
@@ -132,25 +133,28 @@ function Stage({ recording, pacer, sky, flights, picture, ...tell }: StageProps)
 }
 
 /** Points the camera so the pigeon stands exactly on the rooftop of the picture. */
-function useCameraOnPicture(
-  recording: Recording,
-  picture: RefObject<HTMLImageElement | null>,
-): void {
+function useCameraOnFrame(recording: Recording, frame: RefObject<HTMLElement | null>): void {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
-    if (!picture.current) return;
-    const { offsetWidth, offsetHeight, offsetLeft, offsetTop } = picture.current;
+    const whole = frame.current;
+    if (!whole) return;
     camera.lookAt(...stagePoint(recording.camera.target));
-    (camera as PerspectiveCamera).setViewOffset(
-      offsetWidth,
-      offsetHeight,
-      -offsetLeft,
-      -offsetTop,
-      size.width,
-      size.height,
-    );
-    invalidate();
-  }, [camera, invalidate, picture, recording, size]);
+    const align = () => {
+      (camera as PerspectiveCamera).setViewOffset(
+        whole.offsetWidth,
+        whole.offsetHeight,
+        -whole.offsetLeft,
+        -whole.offsetTop,
+        size.width,
+        size.height,
+      );
+      invalidate();
+    };
+    align();
+    const resized = new ResizeObserver(align);
+    resized.observe(whole);
+    return () => resized.disconnect();
+  }, [camera, frame, invalidate, recording, size]);
 }
 
 function useSurroundings(recording: Recording, sky: Sky): void {

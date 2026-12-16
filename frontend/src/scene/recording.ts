@@ -20,7 +20,8 @@ export interface RecordingFile {
   uv: number[];
   cues: [foil: number, ink: number][];
   positions: string;
-  camera: { position: Vec3; target: Vec3; lens: number };
+  /** `sides` and `above` are how much picture there is past the frame. */
+  camera: { position: Vec3; target: Vec3; lens: number; sides: number; above: number };
   lamps: Record<"sun" | "rim" | "fill", { at: Vec3; towards: Vec3; size: [number, number] }>;
   skies: Record<string, SkyLight>;
 }

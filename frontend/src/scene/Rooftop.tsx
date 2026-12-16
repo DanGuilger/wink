@@ -29,7 +29,7 @@ interface RooftopProps {
 export function Rooftop({ sky, flights, onPigeon }: RooftopProps) {
   const prefersStill = useReducedMotion();
   const [cannotDraw, setCannotDraw] = useState(false);
-  const picture = useRef<HTMLImageElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const still = prefersStill || cannotDraw;
   const giveUp = useCallback(() => setCannotDraw(true), []);
 
@@ -39,12 +39,13 @@ export function Rooftop({ sky, flights, onPigeon }: RooftopProps) {
 
   return (
     <div className="rooftop" aria-hidden="true">
-      <img
-        ref={picture}
-        className="rooftop-picture"
-        src={pictures[sky][still ? "withPigeon" : "empty"]}
-        alt=""
-      />
+      <div ref={frame} className="rooftop-frame">
+        <img
+          className="rooftop-picture"
+          src={pictures[sky][still ? "withPigeon" : "empty"]}
+          alt=""
+        />
+      </div>
       {!still && (
         <div className="rooftop-live">
           <StillOnError onError={giveUp}>
@@ -52,7 +53,7 @@ export function Rooftop({ sky, flights, onPigeon }: RooftopProps) {
               <LivePigeon
                 sky={sky}
                 flights={flights}
-                picture={picture}
+                frame={frame}
                 onTakeOff={() => onPigeon("flying")}
                 onLand={() => onPigeon("perched")}
                 onTooSlow={giveUp}

@@ -46,6 +46,8 @@ If two of these disagree, that is a bug: fix it in the same session.
   a strong visual identity of our own, smooth on the modest profile too. It
   follows the [brand book](docs/brand/README.md), and nothing on screen keeps
   the browser's default look, scrollbars included.
+- **Right in any window.** Wink's window can be any size and shape, and every
+  screen keeps the [layout promises](docs/brand/layout.md) in all of them.
 
 ## Working in blocks
 
@@ -116,5 +118,7 @@ Mandatory before any coding session ends:
 - Tests never touch the network or a real model.
 - Run `pnpm check` and `pnpm test` before every commit. The tools behind them
   are in [decision 0004](docs/decisions/0004-tooling-and-quality-checks.md).
+- A new screen is not done until it passes `inEveryWindow`
+  (`frontend/e2e/everyWindow.ts`).
 - A change to the interface updates its screenshot baselines on purpose, in
   the same commit.

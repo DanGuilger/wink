@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { inEveryWindow } from "./everyWindow.ts";
 
 const practice = (page: Page) => page.getByRole("button", { name: "Practice the landing" });
 
@@ -57,6 +58,11 @@ test("shows its first words quickly on a slow processor", async ({ page }) => {
     () => performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
   );
   expect(firstWords).toBeLessThan(2000);
+});
+
+inEveryWindow("home", async (page) => {
+  await page.goto("/");
+  await expect(page.getByRole("status")).toContainText("Version");
 });
 
 test.describe("looks the way it was designed", () => {

@@ -1,9 +1,9 @@
 // When each part of the recording plays. Times are seconds of the film; the cues
-// behind them are in studio/pigeon/choreography.py.
+// behind them are in studio/pigeon/choreography.py, whose clock runs one second behind.
 
-export const PERCHED = 4.8; // landed and winked, head still tilted
-export const GONE = 8.4;
-const AWAY = 0.7; // how long the rooftop stays empty
+export const PERCHED = 5.8; // landed and winked, head still tilted
+export const GONE = 9.4;
+const AWAY = 0.3; // how long the rooftop stays empty
 
 export class Flight {
   time = 0;

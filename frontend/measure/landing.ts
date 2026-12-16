@@ -10,7 +10,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.addInitScript(recordFrames);
     await page.goto("/");
-    const landed = page.getByRole("button");
+    const landed = page.locator('button[aria-disabled="false"]');
     const gaveUp = page.locator('.rooftop img[src*="pigeon"]');
     await landed.or(gaveUp).waitFor();
 
