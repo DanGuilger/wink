@@ -1,0 +1,27 @@
+{
+  "name": "@wink/repository",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names back,front \"pnpm dev:backend\" \"pnpm --filter @wink/frontend dev\"",
+    "dev:backend": "uv run --project backend uvicorn wink.app:create_app --factory --reload --reload-dir backend/src --port 4610 --log-level warning",
+    "build": "pnpm --filter @wink/frontend build",
+    "start": "pnpm build && uv run --project backend wink",
+    "check": "pnpm check:style && pnpm check:types",
+    "check:style": "biome check . && uv run --project backend ruff check . && uv run --project backend ruff format --check .",
+    "check:types": "uv run --project backend pyright -p backend && pnpm --filter @wink/frontend check",
+    "test": "uv run --directory backend pytest --cov=wink && pnpm --filter @wink/frontend test && pnpm --filter @wink/frontend test:e2e",
+    "types": "pnpm --filter @wink/frontend types",
+    "measure": "pnpm --filter @wink/frontend measure"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "concurrently": "^10.1.0"
+  }
+}

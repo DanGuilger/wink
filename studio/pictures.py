@@ -1,7 +1,7 @@
-"""Turn the renders in studio/out/ into the pictures the repository shows.
+"""Turn the renders in studio/out/ into the pictures the repository and the app show.
 
-Run from anywhere with `uv run studio/pictures.py`. Needs ffmpeg, plus these renders:
-film/, key-art.png and skin-<name>.png for every skin.
+Run from anywhere with `uv run studio/pictures.py`. Needs ffmpeg. The renders it reads
+are listed in studio/README.md.
 """
 
 import json
@@ -11,6 +11,7 @@ from pathlib import Path
 STUDIO = Path(__file__).resolve().parent
 OUT = STUDIO / "out"
 ASSETS = STUDIO.parent / "docs" / "brand" / "assets"
+ROOFTOP = STUDIO.parent / "frontend" / "src" / "scene" / "rooftop"
 
 # The last frames fade into the first ones, so the film loops without a jump.
 LOOP = (
@@ -44,7 +45,17 @@ def skins() -> None:
         ffmpeg("-i", OUT / f"skin-{skin}.png", "-vf", crop, "-q:v", "3", picture)
 
 
+def rooftop() -> None:
+    """The scene behind the app, empty for the live pigeon and with it as a fallback."""
+    ROOFTOP.mkdir(exist_ok=True)
+    for sky in ("dawn", "day", "dusk", "night"):
+        for picture in (sky, f"{sky}-pigeon"):
+            render = OUT / f"rooftop-{picture}.png"
+            ffmpeg("-i", render, "-q:v", "3", ROOFTOP / f"{picture}.jpg")
+
+
 if __name__ == "__main__":
     film()
     key_art()
     skins()
+    rooftop()

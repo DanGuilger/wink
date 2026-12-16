@@ -29,7 +29,7 @@ On Windows, `blender` is usually
 | `film`    | Every frame of the film, into the folder given by `--out`                     |
 | `key-art` | The pigeon perched on the folded word                                         |
 | `plate`   | The empty rooftop, to go behind the live pigeon                               |
-| `web`     | The whole animation as JSON, for the app                                      |
+| `web`     | The animation, the camera and the light as JSON, for the app                  |
 | `facets`  | The facets the camera sees, as polygons, for the logo                         |
 
 For a quick draft add `--width 640 --samples 24`.
@@ -63,19 +63,28 @@ wink. Rebuild that file only when the pigeon itself changes:
 blender -b --factory-startup -P studio/pigeon/studio.py -- facets --shot profile --time 4.46 --width 1600 --out studio/logo/facets.json
 ```
 
-## Refresh the repository pictures
+## Refresh the pictures
 
-Needs uv and ffmpeg. The README and the brand book show smaller copies of these
-renders:
+Needs uv and ffmpeg. The README, the brand book and the app show smaller copies
+of these renders:
 
 | Render | Into `studio/out/` |
 | --- | --- |
 | `film` | `film/` |
 | `key-art` | `key-art.png` |
 | `still --skin <name>`, once per skin | `skin-<name>.png` |
+| `plate --sky <name>`, once per sky | `rooftop-<name>.png` |
+| `still --shot live --time 4.1 --sky <name>`, once per sky | `rooftop-<name>-pigeon.png` |
 
 ```sh
 uv run studio/pictures.py
+```
+
+The app plays the animation itself instead of a film. When the pigeon, the
+camera or the light changes, record it again along with the rooftop pictures:
+
+```sh
+blender -b --factory-startup -P studio/pigeon/studio.py -- web --out frontend/src/scene/pigeon.json
 ```
 
 ## How the fold works
