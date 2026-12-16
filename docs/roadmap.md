@@ -31,6 +31,8 @@ Get the ground ready before any feature.
   every commit and in CI.
 - [x] Its own window and icon, instead of a browser tab
   ([0006](decisions/0006-desktop-program.md)).
+- [x] `Wink.exe`, opened with a double click. Opening it twice brings the window
+  forward instead of starting another.
 - [x] A [layout](brand/layout.md) that holds in a window of any shape, checked for
   every screen.
 - [x] The scene [measured](performance.md) without a graphics card.
@@ -45,8 +47,8 @@ Get the ground ready before any feature.
 Prove the whole path: fetch news and show them in a tab.
 - A minimal profile with one interest (technology), a few news sources,
   collection, duplicate removal and local storage.
-- The first Windows installer, with a shortcut in the Start menu. Opening Wink
-  twice brings the open window forward.
+- The first Windows installer around `Wink.exe`, with a shortcut in the Start
+  menu. It brings Edge's engine to the few computers without it.
 - release-please, postponed from block 0 because `0.1` is the first version
   there is to release.
 - **Done when:** you install Wink, open it from the Start menu and read real

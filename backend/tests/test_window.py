@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,7 +11,7 @@ import webview
 from webview.errors import WebViewException
 
 from wink import __main__ as wink
-from wink import window
+from wink import single, window
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +33,11 @@ def opened(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(window, "show", in_window)
     monkeypatch.setattr(wink.webbrowser, "open", in_browser)
     monkeypatch.setattr(wink, "wait", lambda: None)
+
+    def is_first(when_opened_again: object) -> bool:
+        return True
+
+    monkeypatch.setattr(wink.single, "is_first", is_first)
     return log
 
 
@@ -63,9 +69,31 @@ def test_the_engine_answers_while_open_and_stops_after():
         urllib.request.urlopen(f"{address}/api/status", timeout=1)
 
 
-def test_a_second_copy_says_wink_is_already_open():
-    with wink.engine(0) as address, pytest.raises(SystemExit, match="already open"):
-        wink.main(["--port", address.rsplit(":", 1)[1]])
+def test_says_when_the_port_is_taken():
+    with wink.engine(0) as address, pytest.raises(SystemExit, match="using port"):
+        wink.main(["--no-window", "--port", address.rsplit(":", 1)[1]])
+
+
+def test_a_second_copy_opens_nothing(opened: list[str], monkeypatch: pytest.MonkeyPatch):
+    def is_not_first(when_opened_again: object) -> bool:
+        return False
+
+    monkeypatch.setattr(wink.single, "is_first", is_not_first)
+
+    wink.main([])
+
+    assert opened == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="one copy at a time is for Windows")
+def test_opening_again_calls_the_first_copy(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(single, "NAME", "Local\\Wink.Test")
+    called = threading.Event()
+
+    assert single.is_first(when_opened_again=called.set)
+    assert not single.is_first(when_opened_again=called.set)
+
+    assert called.wait(timeout=5)
 
 
 def test_asks_for_the_build_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
