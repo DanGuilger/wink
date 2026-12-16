@@ -31,6 +31,8 @@ Get the ground ready before any feature.
   every commit and in CI.
 - [x] Its own window and icon, instead of a browser tab
   ([0006](decisions/0006-desktop-program.md)).
+- [x] A [layout](brand/layout.md) that holds in a window of any shape, checked for
+  every screen.
 - [x] The scene [measured](performance.md) without a graphics card.
 - [ ] CI green on Windows and Linux.
 - **Done when:** every decision above is recorded, the skeleton opens with one

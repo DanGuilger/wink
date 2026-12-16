@@ -1,12 +1,16 @@
+/* Words stay on the empty side of the sky, never on the pigeon. The share of the
+   window they may use comes from scene/rooftop.css. */
+
 .home {
+  --column: calc(72.8dvh - var(--edge) * 1.6); /* up to the pigeon's tail */
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-5);
+  gap: var(--gap);
   min-height: 100dvh;
-  padding: var(--space-5);
+  padding: var(--edge);
   color: var(--ink);
 }
 
@@ -14,44 +18,57 @@
   color: var(--paper);
 }
 
-/* Words stay on the empty side of the sky, never on the pigeon. */
 .home-words {
   position: relative;
   display: grid;
   justify-items: start;
-  width: min(100%, 420px);
+  width: min(100%, var(--column));
+}
+
+.home .notice {
+  max-width: min(100%, var(--column));
 }
 
 .home-wordmark {
-  height: 40px;
-  margin-bottom: var(--space-5);
+  height: clamp(28px, 5vmin, 80px);
+  margin-bottom: var(--gap);
 }
 
 .home h1 {
-  margin-bottom: var(--space-3);
-  font-size: 64px;
+  margin-bottom: calc(var(--gap) / 2);
+  font-size: var(--size-title);
   font-weight: 600;
-  line-height: 66px;
+  line-height: 1.03;
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .home-words p {
   max-width: 34ch;
-  margin-bottom: var(--space-4);
+  margin-bottom: calc(var(--gap) * 0.75);
+  font-size: var(--size-lead);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
-@media (max-width: 600px) {
+/* Tall and square windows: everything goes above the pigeon. */
+@media (max-aspect-ratio: 7 / 5) {
   .home {
-    justify-content: flex-start; /* at the bottom, the notice would cover its feet */
+    --column: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* Too short for the sky to hold the words, as with a very large zoom: they get paper
+   of their own, so the city behind never makes them hard to read. */
+@media (max-height: 559px) {
+  .home-words {
     padding: var(--space-4);
+    background: var(--card);
+    color: var(--text);
   }
 
   .home-wordmark {
-    margin-bottom: var(--space-4);
-  }
-
-  .home h1 {
-    font-size: 48px;
-    line-height: 50px;
+    display: none;
   }
 }

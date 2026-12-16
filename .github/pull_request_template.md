@@ -6,4 +6,4 @@
 
 ## Pictures
 
-<!-- Before and after, if anything people see has changed. Otherwise remove this section. -->
+<!-- Before and after, in a wide and in a tall window, if anything people see has changed. Otherwise remove this section. -->

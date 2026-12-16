@@ -17,4 +17,7 @@ never from a remote server, because nothing leaves the machine.
 | Headline | Newsreader 600 | 23 / 27 |
 | Summary | Newsreader 400 | 17 / 25 |
 
+The title, buttons and other words over the scene are these sizes in the window
+Wink opens with, and grow with it: see [Layout](layout.md). Reading text does not.
+
 Nothing is set below 14 px. Labels use sentence case, never all capitals.
