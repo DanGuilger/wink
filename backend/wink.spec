@@ -8,6 +8,7 @@ contents = Analysis(
     datas=[
         ("../frontend/dist", "wink/interface"),
         ("src/wink/wink.ico", "wink"),
+        ("src/wink/news/technology.json", "wink/news"),
         *copy_metadata("wink"),
     ],
     excludes=["tkinter"],

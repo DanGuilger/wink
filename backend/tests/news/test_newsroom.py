@@ -1,0 +1,168 @@
+import asyncio
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
+from pathlib import Path
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+
+from wink.app import create_app
+from wink.news import feeds, newsroom
+from wink.news.newsroom import Newsroom, technology
+from wink.news.store import KEEP, Store
+from wink.news.story import Source
+
+SOURCES = [
+    Source("one", "One", "en", "https://one.example/feed"),
+    Source("two", "Two", "en", "https://two.example/feed"),
+    Source("three", "Três", "pt", "https://three.example/feed"),
+]
+
+
+def feed(*titles: str, hours: float = 1) -> str:
+    when = format_datetime(datetime.now(UTC) - timedelta(hours=hours))
+    items = "".join(
+        f"<item><title>{title}</title><link>https://news.example/{i}-{title[:9]}</link>"
+        f"<description>&lt;p&gt;About {title}.&lt;/p&gt;</description>"
+        f"<pubDate>{when}</pubDate></item>"
+        for i, title in enumerate(titles)
+    )
+    return f'<?xml version="1.0"?><rss version="2.0"><channel>{items}</channel></rss>'
+
+
+class Web:
+    """The internet of these tests: what each address answers, and who asked."""
+
+    def __init__(self) -> None:
+        self.pages: dict[str, httpx2.Response | Exception] = {}
+        self.asked: list[httpx2.Request] = []
+
+    def answer(self, request: httpx2.Request) -> httpx2.Response:
+        self.asked.append(request)
+        page = self.pages.get(request.url.host, httpx2.Response(404))
+        if isinstance(page, Exception):
+            raise page
+        return page
+
+
+@pytest.fixture
+def web(monkeypatch: pytest.MonkeyPatch) -> Web:
+    internet = Web()
+    internet.pages = {
+        "one.example": httpx2.Response(200, text=feed("Adobe adds a switch to Photoshop")),
+        "two.example": httpx2.Response(200, text=feed("Adobe Photoshop gets an AI switch")),
+        "three.example": httpx2.Response(200, text=feed("Banco Central muda o Pix")),
+    }
+
+    def through_the_fake_web(*arguments: object, **_: object):
+        return read_all(*arguments, transport=httpx2.MockTransport(internet.answer))  # pyright: ignore
+
+    read_all = feeds.read_all
+    monkeypatch.setattr(newsroom, "read_all", through_the_fake_web)
+    return internet
+
+
+@pytest.fixture
+def room(web: Web, tmp_path: Path):
+    store = Store(tmp_path / "wink.db")
+    yield Newsroom(store, SOURCES, ["en", "pt"])
+    store.close()
+
+
+def test_a_flight_brings_the_topics(room: Newsroom):
+    asyncio.run(room.fly())
+
+    today = room.today()
+    assert today.wink == "back"
+    assert (today.visited, today.sites, today.read) == (3, 3, 3)
+    assert {topic.title for topic in today.topics} >= {"Banco Central muda o Pix"}
+
+
+def test_one_site_down_does_not_stop_the_others(room: Newsroom, web: Web):
+    web.pages["one.example"] = httpx2.ConnectTimeout("too slow")
+    web.pages["two.example"] = httpx2.Response(500)
+
+    asyncio.run(room.fly())
+
+    assert room.today().visited == 3
+    assert [topic.title for topic in room.today().topics] == ["Banco Central muda o Pix"]
+
+
+def test_asks_only_for_what_changed(room: Newsroom, web: Web):
+    page = httpx2.Response(200, text=feed("Adobe adds a switch"), headers={"ETag": '"v1"'})
+    web.pages["one.example"] = page
+    asyncio.run(room.fly())
+    web.pages["one.example"] = httpx2.Response(304)
+    web.asked.clear()
+
+    asyncio.run(room.fly())
+
+    (again,) = [request for request in web.asked if request.url.host == "one.example"]
+    assert again.headers["If-None-Match"] == '"v1"'
+    assert "Adobe adds a switch" in {topic.title for topic in room.today().topics}
+
+
+def test_sites_learn_nothing_about_the_reader(room: Newsroom, web: Web):
+    asyncio.run(room.fly())
+
+    for request in web.asked:
+        assert request.headers["User-Agent"].startswith("Wink/")
+        assert "Cookie" not in request.headers
+        assert "Referer" not in request.headers
+
+
+def test_the_day_is_there_when_wink_opens_again(web: Web, tmp_path: Path):
+    for expected in ("out", "kept"):
+        store = Store(tmp_path / "wink.db")
+        room = Newsroom(store, SOURCES, ["en", "pt"])
+        if expected == "out":
+            asyncio.run(room.fly())
+        else:
+            room.prepare()
+            assert room.today().topics
+        store.close()
+
+
+def test_old_stories_are_forgotten(room: Newsroom, web: Web):
+    web.pages["one.example"] = httpx2.Response(
+        200, text=feed("Old news", hours=KEEP.total_seconds() / 3600 + 1)
+    )
+
+    asyncio.run(room.fly())
+
+    assert "Old news" not in {topic.title for topic in room.today().topics}
+
+
+def test_interest_is_kept_after_the_next_flight(room: Newsroom):
+    asyncio.run(room.fly())
+    topic = room.today().topics[0]
+
+    assert room.say(topic.id, True)
+    asyncio.run(room.fly())
+
+    assert {t.id: t.interested for t in room.today().topics}[topic.id] is True
+    assert room.say(topic.id, None)
+    assert not room.say("nothing", True)
+
+
+def test_the_interface_can_read_the_day_and_answer(room: Newsroom, tmp_path: Path):
+    asyncio.run(room.fly())
+    api = TestClient(create_app(tmp_path / "none", room), base_url="http://localhost")
+
+    topic = api.get("/api/day").json()["topics"][0]
+    said = api.put(f"/api/topics/{topic['id']}/interest", json={"interested": True})
+    missing = api.put("/api/topics/nothing/interest", json={"interested": True})
+
+    assert said.status_code == 204
+    assert missing.status_code == 404
+    assert api.get("/api/day").json()["topics"][0]["interested"] is True
+    assert api.post("/api/flights").status_code == 202
+
+
+def test_the_list_of_sites_is_sound():
+    sites = technology()
+
+    assert len({site.id for site in sites}) == len(sites) > 50
+    assert {site.language for site in sites} == {"en", "pt"}
+    assert all(site.feed.startswith("https://") for site in sites)
