@@ -37,6 +37,9 @@ Wink opens in its own window, under the sky of whatever time it is. On Linux tha
 window needs GTK or Qt with a web engine; without them, Wink opens in your
 browser. A Windows installer comes with `0.1`.
 
+On Windows, `pnpm package` makes `dist/Wink/Wink.exe`, which opens with a double
+click and needs none of the tools above.
+
 ![Wink at dusk: the newsprint pigeon on the rooftop, next to the words "Ready to fly."](docs/app.jpg)
 
 ## What it stands for

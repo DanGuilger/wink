@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import webview
+from webview import Window
 from webview.errors import WebViewException
 from webview.guilib import initialize
 
@@ -14,6 +15,10 @@ ICON = Path(__file__).with_name("wink.ico")
 # Left alone, Edge's engine contacts Google and Microsoft even when all it shows is a
 # local page. With this it can only find this computer.
 ONLY_THIS_COMPUTER = '--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"'
+
+
+_open: Window | None = None
+_minimized = False
 
 
 def can_open() -> bool:
@@ -32,6 +37,7 @@ def can_open() -> bool:
 
 def show(address: str) -> None:
     """Open the window and wait until the reader closes it."""
+    global _open
     if sys.platform == "win32":
         import ctypes
 
@@ -52,4 +58,21 @@ def show(address: str) -> None:
     )
     assert window is not None
     window.events.loaded += window.show
+    window.events.minimized += lambda: _remember(minimized=True)
+    window.events.restored += lambda: _remember(minimized=False)
+    _open = window
     webview.start(icon=str(ICON))
+    _open = None
+
+
+def bring_forward() -> None:
+    """Put the window that is already open in front of the others."""
+    if _open:
+        if _minimized:
+            _open.restore()
+        _open.show()
+
+
+def _remember(minimized: bool) -> None:
+    global _minimized
+    _minimized = minimized

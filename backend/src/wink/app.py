@@ -9,7 +9,9 @@ from starlette.staticfiles import StaticFiles
 
 from wink import __version__
 
-INTERFACE = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+PACKED = Path(__file__).with_name("interface")  # inside Wink.exe
+BUILT = Path(__file__).resolve().parents[3] / "frontend" / "dist"  # in the repository
+INTERFACE = PACKED if PACKED.is_dir() else BUILT
 LOCAL_HOSTS = ["localhost", "127.0.0.1"]
 
 api = APIRouter(prefix="/api")

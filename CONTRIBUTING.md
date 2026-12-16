@@ -58,6 +58,7 @@ uv run --project backend pre-commit install
 | Command | What it does |
 | --- | --- |
 | `pnpm start` | Builds Wink and opens its window |
+| `pnpm package` | Makes `dist/Wink/Wink.exe`, with everything inside |
 | `pnpm dev` | Opens Wink in the browser and reloads it as you edit |
 | `pnpm check` | Style, types and the contract between the two halves |
 | `pnpm test` | Every test, in Python, in TypeScript and in the browser |
