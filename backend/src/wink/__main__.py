@@ -1,6 +1,7 @@
 """Opens Wink: starts the engine on this computer and shows it in a window."""
 
 import argparse
+import os
 import socket
 import sys
 import threading
@@ -8,11 +9,15 @@ import time
 import webbrowser
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
+from pathlib import Path
 
 import uvicorn
 
 from wink import single, window
 from wink.app import INTERFACE, create_app
+from wink.news.newsroom import Newsroom, sources_in
+from wink.news.store import Store
+from wink.news.story import Source
 
 HOST = "127.0.0.1"  # never reachable from another machine
 DEFAULT_PORT = 4610
@@ -23,19 +28,23 @@ def main(arguments: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="wink", description="Open Wink.")
     parser.add_argument("--port", type=int, help="the window takes any free one by default")
     parser.add_argument("--no-window", action="store_true", help="only start the engine")
+    parser.add_argument("--forget", action="store_true", help="remember nothing after closing")
+    parser.add_argument("--sites", type=Path, help="read the sites in this file instead")
     args = parser.parse_args(arguments)
+    memory = ":memory:" if args.forget else home() / "wink.db"
+    sites = sources_in(args.sites.read_text(encoding="utf-8")) if args.sites else None
     if not INTERFACE.is_dir():
         sys.exit("The interface is not built yet. Run `pnpm build` first.")
 
     if args.no_window:
-        with engine(args.port or DEFAULT_PORT) as address:
+        with engine(args.port or DEFAULT_PORT, memory, sites) as address:
             print(f"Wink is awake at {address}. Press Ctrl+C to stop.")
             wait()
         return
 
     if not single.is_first(when_opened_again=window.bring_forward):
         return
-    with engine(args.port or ANY_FREE_PORT) as address:
+    with engine(args.port or ANY_FREE_PORT, memory, sites) as address:
         if window.can_open():
             window.show(address)
         else:
@@ -45,11 +54,13 @@ def main(arguments: Sequence[str] | None = None) -> None:
 
 
 @contextmanager
-def engine(port: int) -> Generator[str]:
+def engine(port: int, memory: Path | str, sites: list[Source] | None = None) -> Generator[str]:
     """Run the web application in the background and give its address."""
     listener = listen(port)
     # uvicorn's own log settings need a terminal, and Wink.exe has none.
-    server = uvicorn.Server(uvicorn.Config(create_app(), log_level="warning", log_config=None))
+    store = Store(memory)
+    app = create_app(newsroom=Newsroom(store, sites))
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning", log_config=None))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
     thread.start()
     try:
@@ -57,6 +68,15 @@ def engine(port: int) -> Generator[str]:
     finally:
         server.should_exit = True
         thread.join(timeout=5)
+        store.close()
+
+
+def home() -> Path:
+    """Where Wink keeps what it remembers, as each system expects."""
+    if sys.platform == "win32":
+        return Path(os.environ["LOCALAPPDATA"]) / "Wink"
+    data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return Path(data) / "wink"
 
 
 def listen(port: int) -> socket.socket:

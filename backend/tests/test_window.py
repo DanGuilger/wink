@@ -12,11 +12,18 @@ from webview.errors import WebViewException
 
 from wink import __main__ as wink
 from wink import single, window
+from wink.news.newsroom import Newsroom
 
 
 @pytest.fixture(autouse=True)
 def built_interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(wink, "INTERFACE", tmp_path)
+    monkeypatch.setattr(wink, "home", lambda: tmp_path)
+
+    async def stay_home(_: Newsroom) -> None:
+        """Tests never touch the network."""
+
+    monkeypatch.setattr(Newsroom, "work", stay_home)
 
 
 @pytest.fixture
@@ -60,8 +67,8 @@ def test_uses_the_browser_when_there_is_no_window(
     assert "in your browser" in capsys.readouterr().out
 
 
-def test_the_engine_answers_while_open_and_stops_after():
-    with wink.engine(0) as address:
+def test_the_engine_answers_while_open_and_stops_after(tmp_path: Path):
+    with wink.engine(0, tmp_path / "wink.db") as address:
         with urllib.request.urlopen(f"{address}/api/status") as answer:
             assert answer.status == 200
 
@@ -69,8 +76,11 @@ def test_the_engine_answers_while_open_and_stops_after():
         urllib.request.urlopen(f"{address}/api/status", timeout=1)
 
 
-def test_says_when_the_port_is_taken():
-    with wink.engine(0) as address, pytest.raises(SystemExit, match="using port"):
+def test_says_when_the_port_is_taken(tmp_path: Path):
+    with (
+        wink.engine(0, tmp_path / "wink.db") as address,
+        pytest.raises(SystemExit, match="using port"),
+    ):
         wink.main(["--no-window", "--port", address.rsplit(":", 1)[1]])
 
 

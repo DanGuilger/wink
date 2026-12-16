@@ -1,0 +1,119 @@
+"""What Wink remembers, in one file on this computer."""
+
+import sqlite3
+import threading
+from collections.abc import Iterable, Mapping
+from contextlib import closing
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from wink.news.feeds import Reading
+from wink.news.story import Story
+
+KEEP = timedelta(days=7)
+TABLES = """
+CREATE TABLE IF NOT EXISTS story (
+    link TEXT PRIMARY KEY, source TEXT NOT NULL, language TEXT NOT NULL,
+    title TEXT NOT NULL, summary TEXT NOT NULL, published TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS story_published ON story (published);
+CREATE TABLE IF NOT EXISTS source (
+    id TEXT PRIMARY KEY, etag TEXT NOT NULL, modified TEXT NOT NULL,
+    answered TEXT, problem TEXT NOT NULL, failures INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS interest (
+    link TEXT PRIMARY KEY, interested INTEGER NOT NULL, said TEXT NOT NULL
+);
+"""
+
+
+class Store:
+    def __init__(self, path: Path | str) -> None:
+        if isinstance(path, Path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._base = sqlite3.connect(path, check_same_thread=False)
+        self._base.executescript(TABLES)
+
+    def close(self) -> None:
+        self._base.close()
+
+    def keep(self, reading: Reading) -> None:
+        now = datetime.now(UTC)
+        failures = "failures + 1" if reading.problem else "0"
+        answered = None if reading.problem else now.isoformat()
+        with self._lock, self._base as base:
+            base.executemany(
+                "INSERT INTO story VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (link) DO UPDATE"
+                " SET title = excluded.title, summary = excluded.summary",
+                [
+                    (s.link, s.source, s.language, s.title, s.summary, s.published.isoformat())
+                    for s in reading.stories
+                    if s.published > now - KEEP
+                ],
+            )
+            base.execute(
+                "INSERT INTO source VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET"
+                " etag = excluded.etag, modified = excluded.modified,"
+                " answered = coalesce(excluded.answered, answered),"
+                f" problem = excluded.problem, failures = {failures}",
+                (
+                    reading.source.id,
+                    *reading.stamp,
+                    answered,
+                    reading.problem,
+                    int(bool(reading.problem)),
+                ),
+            )
+
+    def forget_old(self) -> None:
+        limit = (datetime.now(UTC) - KEEP).isoformat()
+        with self._lock, self._base as base:
+            base.execute("DELETE FROM story WHERE published < ?", (limit,))
+
+    def stamps(self) -> dict[str, tuple[str, str]]:
+        return {
+            id_: (etag, changed)
+            for id_, etag, changed in self._all("SELECT id, etag, modified FROM source")
+        }
+
+    def last_answer(self) -> datetime | None:
+        """When a site last had something to say."""
+        ((latest,),) = self._all("SELECT max(answered) FROM source")
+        return datetime.fromisoformat(latest) if latest else None
+
+    def stories(self, since: datetime, languages: Iterable[str]) -> list[Story]:
+        spoken = tuple(languages)
+        marks = ", ".join("?" * len(spoken))
+        rows = self._all(
+            "SELECT link, source, language, title, summary, published FROM story"
+            f" WHERE published >= ? AND language IN ({marks}) ORDER BY published",
+            (since.isoformat(), *spoken),
+        )
+        return [
+            Story(link, source, language, title, summary, datetime.fromisoformat(published))
+            for link, source, language, title, summary, published in rows
+        ]
+
+    def interests(self) -> dict[str, bool]:
+        return {
+            link: bool(said)
+            for link, said in self._all("SELECT link, interested FROM interest")
+        }
+
+    def say(self, interests: Mapping[str, bool | None]) -> None:
+        """Remember what the reader said about each story. None forgets it."""
+        now = datetime.now(UTC).isoformat()
+        with self._lock, self._base as base:
+            for link, interested in interests.items():
+                if interested is None:
+                    base.execute("DELETE FROM interest WHERE link = ?", (link,))
+                else:
+                    base.execute(
+                        "INSERT OR REPLACE INTO interest VALUES (?, ?, ?)",
+                        (link, interested, now),
+                    )
+
+    def _all(self, query: str, values: tuple[str, ...] = ()) -> list[tuple[str, ...]]:
+        with self._lock, closing(self._base.execute(query, values)) as rows:
+            return rows.fetchall()
