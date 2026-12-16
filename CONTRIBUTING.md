@@ -44,7 +44,30 @@ right to share under the MIT license.
 
 ## Set up
 
-There is no app to run yet. To work on the pigeon you need
+You need [Node.js](https://nodejs.org/) 22 or newer,
+[pnpm](https://pnpm.io/installation) and
+[uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings
+the right Python.
+
+```sh
+pnpm install
+pnpm --filter @wink/frontend exec playwright install chromium
+uv run --project backend pre-commit install
+```
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Opens Wink and reloads it as you edit |
+| `pnpm check` | Style, types and the contract between the two halves |
+| `pnpm test` | Every test, in Python, in TypeScript and in the browser |
+| `pnpm types` | Rewrites the front end's API types after a change in the back end |
+| `pnpm measure` | How smoothly the pigeon lands on your machine, after `pnpm build` |
+
+If you changed how something looks on purpose, update its pictures on Windows
+with `pnpm --filter @wink/frontend test:e2e --update-snapshots=changed` and
+commit them with the change.
+
+To work on the pigeon itself you also need
 [Blender 4.5](https://www.blender.org/download/lts/4-5/); the
 [studio guide](studio/README.md) has the details.
 
@@ -54,6 +77,7 @@ There is no app to run yet. To work on the pigeon you need
 - Keep one change per pull request, and say why it is needed.
 - Write commits as [Conventional Commits](https://www.conventionalcommits.org/):
   `feat(skins): add recipe skin`.
+- Run `pnpm check` and `pnpm test`.
 - Update the docs that describe what you changed.
 - Follow the [brand book](docs/brand/README.md) for anything people will see.
 

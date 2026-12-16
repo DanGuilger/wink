@@ -17,9 +17,25 @@ you keep or toss teaches it to choose better.
 </p>
 
 > [!NOTE]
-> Wink is being built in the open and there is nothing to install yet. Its
-> identity and foundations are ready; the app comes next. Follow the
-> [roadmap](docs/roadmap.md).
+> Wink is being built in the open. The app already opens on the rooftop, but it
+> has no news to deliver yet. Follow the [roadmap](docs/roadmap.md).
+
+## Try it
+
+You need [Node.js](https://nodejs.org/) 22 or newer,
+[pnpm](https://pnpm.io/installation) and
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```sh
+git clone https://github.com/DanGuilger/wink.git
+cd wink
+pnpm install
+pnpm start
+```
+
+Wink opens in your browser, under the sky of whatever time it is.
+
+![Wink at dusk: the newsprint pigeon on the rooftop, next to the words "Ready to fly."](docs/app.jpg)
 
 ## What it stands for
 
