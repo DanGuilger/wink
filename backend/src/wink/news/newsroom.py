@@ -14,13 +14,14 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from wink.news import day, model, writer
+from wink.news import day, kinds, model, writer
 from wink.news.articles import words_of
 from wink.news.feeds import Reading, read_all
 from wink.news.model import Model, NoAnswer
 from wink.news.reader import INTERFACE_LANGUAGE, Reader, of_this_computer
 from wink.news.store import Store
 from wink.news.story import Source, Story
+from wink.news.topics import Topic
 from wink.news.writer import Account, Writing
 
 EVERY = timedelta(minutes=30)
@@ -29,6 +30,7 @@ LOOK = 15.0  # seconds between one look at the clock and the next
 WELCOME = timedelta(seconds=4)  # time to greet whoever opened Wink before going out
 
 FIRST_PAGE = 8  # topics in the summary of the day, each with its page
+SORTED = 40  # topics to sort by kind, the ones most sites tell
 ALL_PAGES = 20  # topics to tell in all, where the computer is quick
 QUICK = 8.0  # seconds to tell a topic
 WAIT_FOR_SUMMARY = 75.0  # seconds. After that, Wink comes back and goes on writing here
@@ -100,6 +102,7 @@ class Newsroom:
         self._told = 0
         self._updated: datetime | None = None
         self._topics: list[day.TopicOfTheDay] = []
+        self._gathered: list[Topic] = []
         self._stories: dict[str, Story] = {}
         self._summary = Summary()
         self._read = 0
@@ -190,23 +193,38 @@ class Newsroom:
         """Work out the topics from what is already here, told as far as they were."""
         now = datetime.now(UTC)
         stories = self._store.stories(now - day.WINDOW)
-        topics = day.tell(stories, self._by_id, self.reader, self._store.interests(), now)
+        self._gathered = day.gather(stories, self._by_id, now)
+        self._stories = {story.link: story for story in stories}
+        self._ordinary = ordinary_words(stories)
+        self._read = sum(now - story.published < timedelta(days=1) for story in stories)
+        silent = self._store.silent(now - SILENT)
+        self._silent = [self._by_id[id_].name for id_ in silent if id_ in self._by_id]
+        self._put_in_order()
+
+    def _put_in_order(self) -> None:
+        now = datetime.now(UTC)
+        biggest = day.biggest(
+            self._gathered, self._by_id, self.reader, now, self._store.kinds()
+        )
+        topics = day.tell(biggest, self._by_id, self.reader, self._store.interests())
         known = self._store.writings()
         for topic in topics:
             if topic.id in known:
                 _put(Writing.model_validate_json(known[topic.id][1]), topic)
-        self._stories = {story.link: story for story in stories}
         self._topics = topics
-        self._ordinary = ordinary_words(stories)
         self._summary = Summary()
         if WHOLE_DAY in known:
             self._summary = Summary.model_validate_json(known[WHOLE_DAY][1])
-        silent = self._store.silent(now - SILENT)
-        self._silent = [self._by_id[id_].name for id_ in silent if id_ in self._by_id]
-        self._read = sum(now - story.published < timedelta(days=1) for story in stories)
 
     async def _write(self, waking: asyncio.Task[None], summary: asyncio.Event) -> None:
         """Tell the day, then each topic, the biggest first."""
+        try:
+            await waking
+            if self._tellers:
+                await self._sort_by_kind()
+        except BaseException:
+            summary.set()
+            raise
         wanted = [t for t in self._topics if t.interested is not False]
         first, later = wanted[:FIRST_PAGE], wanted[FIRST_PAGE:ALL_PAGES]
         known = {topic: sites for topic, (sites, _) in self._store.writings().items()}
@@ -215,7 +233,6 @@ class Newsroom:
             return not topic.text or topic.sources >= GREW * known.get(topic.id, 0)
 
         try:
-            await waking
             if not self._tellers:
                 return
             new = [topic for topic in first if is_new(topic)]
@@ -234,6 +251,18 @@ class Newsroom:
             summary.set()
             for topic in first:
                 topic.pending = False
+
+    async def _sort_by_kind(self) -> None:
+        """Ask what kind of news the new topics are, and put the day in order again."""
+        known = self._store.kinds()
+        told_most = day.biggest(self._gathered, self._by_id, self.reader, datetime.now(UTC))
+        new = [t for t in told_most[:SORTED] if day.topic_id(t) not in known]
+        if not new:
+            return
+        found = await self._by_the_best(partial(kinds.sort, topics=new))
+        pairs = zip(new, found, strict=True)
+        self._store.keep_kinds({day.topic_id(topic): kind for topic, kind in pairs if kind})
+        self._put_in_order()
 
     async def _words_of(self, topics: list[day.TopicOfTheDay]) -> dict[str, list[Account]]:
         """What the first sites of each topic say."""
