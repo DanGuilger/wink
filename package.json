@@ -18,6 +18,7 @@
     "check:types": "uv run --project backend pyright -p backend && pnpm --filter @wink/frontend check",
     "test": "uv run --directory backend pytest --cov=wink && pnpm --filter @wink/frontend test && pnpm --filter @wink/frontend test:e2e",
     "types": "pnpm --filter @wink/frontend types",
+    "evaluate": "uv run --directory backend python -m evaluation",
     "measure": "pnpm --filter @wink/frontend measure"
   },
   "devDependencies": {

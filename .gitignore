@@ -13,3 +13,6 @@ __pycache__/
 
 # Renders made while working in the studio
 /studio/out/
+
+# Texts of the news, which belong to the sites. Only titles and links are kept here
+/backend/evaluation/texts/
