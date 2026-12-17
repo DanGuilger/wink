@@ -18,9 +18,9 @@ model.
 </p>
 
 > [!NOTE]
-> Wink is being built in the open. It already brings the technology topics of the
-> day, in the words of the sites that tell them. Telling them in its own words, with
-> a local model, comes next. Follow the [roadmap](docs/roadmap.md).
+> Wink is being built in the open. It already tells you what happened in technology
+> today, in its own words, from 67 sites. Asking it questions and more themes come
+> next. Follow the [roadmap](docs/roadmap.md).
 
 ## Try it
 
@@ -35,14 +35,17 @@ pnpm install
 pnpm start
 ```
 
-Wink opens in its own window, under the sky of whatever time it is. On Linux that
+Wink writes with a local model through [Ollama](https://ollama.com/): run
+`ollama pull gemma4:e2b` once. Without it, Wink shows the day in the words of the sites.
+
+It opens in its own window, under the sky of whatever time it is. On Linux that
 window needs GTK or Qt with a web engine; without them, Wink opens in your
 browser. A Windows installer comes with `0.1`.
 
 On Windows, `pnpm package` makes `dist/Wink/Wink.exe`, which opens with a double
 click and needs none of the tools above.
 
-![Wink at dusk: the newsprint pigeon on the rooftop, and below it the first topic of the day](docs/app.jpg)
+![Wink at dusk: the summary of the day next to the newsprint pigeon on the rooftop, and the first topics below](docs/app.jpg)
 
 ## What it stands for
 
@@ -84,8 +87,8 @@ A new skin is one image and four values.
 | Version | What arrives | |
 |---|---|---|
 | Foundation | Decisions, identity, a program that opens | Done |
-| `0.1` | The technology topics of the day, and a Windows installer | **Now** |
-| `0.2` – `0.5` | Wink tells you what happened, learns from you and answers questions | |
+| `0.1` | What happened in technology, told by Wink, and a Windows installer | **Now** |
+| `0.2` – `0.5` | Faithfulness you can measure, learning from you, answering questions | |
 | `0.6` – `0.8` | Games, pop culture, finance, the welcome journey | |
 | `0.9` – `1.0` | Background updates, Portuguese, a finished installer | |
 

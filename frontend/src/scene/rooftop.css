@@ -1,9 +1,9 @@
-/* The scene fits any window. `.rooftop-frame` is the 16:9 frame the studio composed,
-   and everything is placed from it. The picture is larger than the frame, so there is
-   more city at the sides and more sky above for windows of other shapes.
+/* The scene behind the words. `.rooftop-frame` is the 16:9 frame the studio composed, and
+   the pigeon is placed from it. The picture is larger than the frame, so there is more
+   city at the sides and more sky above for windows of other shapes.
 
-   In shares of the frame, the pigeon stands from 41% to 77% across and from 29% to
-   90% down. Wide windows have words on its left; the others have words above it. */
+   In shares of the frame, the pigeon stands from 41% to 77% across, 59% in the middle,
+   and from 29% to 90% down. */
 
 .rooftop {
   position: absolute;
@@ -12,17 +12,32 @@
   container-type: size;
 }
 
+/* Wide windows: the words are on the left, and the pigeon in the middle of what is left
+   of the window. --words is the width they take, set by the screen. */
 .rooftop-frame {
   --shape: 1.7778;
-  --widest: calc(100cqw / var(--shape) / 2); /* the picture covers two frames across */
-  --height: max(100cqh, var(--widest));
+  --middle: calc((var(--words) + 100cqw) / 2);
+  --fits: calc((100cqw - var(--words) - 56px) / 0.36 / var(--shape));
+  --covers: calc(var(--middle) / 1.19 / var(--shape)); /* or the picture would end */
+  --height: max(min(100cqh, var(--fits)), var(--covers));
   --width: calc(var(--height) * var(--shape));
   position: absolute;
   /* At the bottom, unless the window is so wide that the pigeon would lose its head. */
-  top: max(100cqh - var(--height), min(0px, 4cqh - var(--height) * 0.29));
-  left: max(0px, (100cqw - var(--width)) * 0.59);
+  top: max(100cqh - var(--height), min(0px, 5cqh - var(--height) * 0.29));
+  left: calc(var(--middle) - var(--width) * 0.59);
   width: var(--width);
   height: var(--height);
+}
+
+/* Other windows: the words are above, and the pigeon below them, in the space the screen
+   keeps for it. */
+@media (max-width: 979px), (max-aspect-ratio: 1) {
+  .rooftop-frame {
+    --middle: 50cqw;
+    --height: var(--perch);
+    top: auto;
+    bottom: 0;
+  }
 }
 
 /* Keep in step with `sides` and `above` of the live shot in studio/pigeon/studio.py. */
@@ -37,22 +52,6 @@
   max-width: none;
   height: calc((1 + var(--above)) * 100%);
   mask-image: linear-gradient(to top, black 60%, transparent 66%);
-}
-
-.rooftop-live {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* --words is where the words end, measured by whoever puts them there. */
-@container (max-aspect-ratio: 7 / 5) {
-  .rooftop-frame {
-    --below-words: calc((100cqh - var(--words, 0px)) / 0.71);
-    --whole-pigeon: calc(230cqw / var(--shape));
-    --height: max(min(var(--below-words), var(--whole-pigeon)), var(--widest));
-    left: calc(50cqw - var(--width) * 0.59);
-  }
 }
 
 /* Above the frame the picture fades into these, the color of its own sky there. Higher

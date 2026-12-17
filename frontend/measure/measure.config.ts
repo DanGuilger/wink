@@ -27,7 +27,7 @@ export default defineConfig({
   webServer: [
     { command: "node ../e2e/sites/server.ts", url: "http://127.0.0.1:4618" },
     {
-      command: `uv run --project ../../backend wink --no-window --forget --sites ../e2e/sites/sites.json --port ${PORT}`,
+      command: `uv run --project ../../backend wink --no-window --forget --sites ../e2e/sites/sites.json --model http://127.0.0.1:4618/v1 --port ${PORT}`,
       url: `http://127.0.0.1:${PORT}/api/status`,
     },
   ],

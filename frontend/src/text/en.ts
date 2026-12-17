@@ -1,17 +1,24 @@
 // Every text people read lives here. The voice is in docs/brand/voice.md.
 
 export const en = {
-  "day.title": "What happened in technology.",
-  "day.read": "I read {stories} stories on {sites} sites and put the same ones together.",
+  "day.title": "Technology today",
+  "day.read": "{stories} stories on {sites} sites, {ago}.",
   "day.out.title": "Out looking for news.",
   "day.out": "{visited} of {sites} sites so far.",
-  "day.again": "Back in a moment. Looking for what is new: {visited} of {sites} sites.",
+  "day.telling.title": "Back with a lot to tell.",
+  "day.telling": "Putting it in my own words: {told} of {topics} topics.",
+  "day.again": "Looking for what is new: {visited} of {sites} sites.",
+  "day.again.telling": "Putting it in my own words: {told} of {topics} topics.",
+  "day.stillTelling":
+    "For now, in the words of the sites. Mine are on the way: {told} of {topics} topics.",
+  "day.noModel":
+    "There is no local model on this computer, so these are the words of the sites.",
   "day.nothing.title": "Nothing worth the flight today.",
   "day.nothing": "Good news, really. I will look again in half an hour.",
   "day.lost.title": "I could not land anywhere.",
   "day.lost": "None of the {sites} sites answered. Is this computer online?",
   "day.sendOut": "Look again",
-  "day.also": "Also happened",
+  "day.topics": "What happened",
   "day.end": "That is what mattered today.",
   "day.end.next": "You are up to date. I look again every half hour.",
   "day.smaller.show": "Show {count} smaller things",
@@ -25,7 +32,8 @@ export const en = {
   "topic.notInterested": "Not for me",
   "topic.less": "Got it, less of this.",
   "topic.undo": "Bring it back",
-  "topic.tellings": "How each site tells it",
+  "topic.sources": "Where this comes from",
+  "topic.says": "{source}:",
   "topic.moreSites": "And {count} more: {names}.",
 
   "theme.technology": "Technology",

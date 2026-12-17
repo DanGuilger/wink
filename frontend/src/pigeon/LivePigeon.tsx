@@ -1,15 +1,8 @@
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import {
-  type RefObject,
-  use,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { type RefObject, use, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   AgXToneMapping,
+  type Mesh,
   PCFShadowMap,
   type PerspectiveCamera,
   SRGBColorSpace,
@@ -21,29 +14,31 @@ import type { Sky } from "../scene/sky.ts";
 import { pigeon } from "./attention.ts";
 import { type Bird, buildBird } from "./bird.ts";
 import { Flight, type Moment } from "./flight.ts";
+import { away, BODY, type Box, Hop, outside, SHAPE, type Size } from "./hop.ts";
 import { paintSurroundings, stagePoint } from "./light.ts";
 import { Mood } from "./mood.ts";
 import { Pacer } from "./pacer.ts";
 import recordingUrl from "./pigeon.json?url";
 import { decode, type Recording } from "./recording.ts";
 
-const SHAPE = 16 / 9; // of the frame
 const EXPOSURE = 1.12; // matches Blender's medium high contrast look
 // What the sun's shadow covers: left, right, top, bottom, near, far.
 const SHADOW_AREA: [number, number, number, number, number, number] = [-12, 12, 12, -12, 1, 50];
 
-interface LivePigeonProps {
+export interface LivePigeonProps {
   sky: Sky;
-  /** On the rooftop it flies like in the film. On the railing it is small and flutters. */
-  place: "rooftop" | "railing";
   /** Whether it should be here. Change it and the pigeon comes or goes. */
   home: boolean;
   /** Whether it is already here when the screen opens. */
   startsHome: boolean;
-  /** The 16:9 frame the camera was composed for, wherever the window put it. */
-  frame: RefObject<HTMLElement | null>;
-  onMoment?: (moment: Moment) => void;
-  onTooSlow?: () => void;
+  /** Its window: as large as the screen's, so nothing ever cuts it. */
+  layer: RefObject<HTMLElement | null>;
+  /** The 16:9 frame of the rooftop, wherever the window put it. */
+  roof: RefObject<HTMLElement | null>;
+  /** The bar it perches on when the rooftop is out of sight. */
+  railing: RefObject<HTMLElement | null>;
+  onMoment: (moment: Moment) => void;
+  onTooSlow: () => void;
 }
 
 let recordingOnce: Promise<Recording> | undefined;
@@ -65,9 +60,10 @@ export default function LivePigeon(props: LivePigeonProps) {
 
   return (
     <Canvas
+      style={{ pointerEvents: "none" }} // everything under the glass can be pressed
       frameloop="demand" // a perched pigeon costs nothing
       dpr={pacer.pixelRatio}
-      shadows={props.place === "rooftop" && { type: PCFShadowMap }}
+      shadows={{ type: PCFShadowMap }}
       gl={{ toneMapping: AgXToneMapping, toneMappingExposure: EXPOSURE }}
       camera={{
         manual: true,
@@ -85,47 +81,130 @@ export default function LivePigeon(props: LivePigeonProps) {
 
 type StageProps = LivePigeonProps & { recording: Recording; pacer: Pacer };
 
-function Stage(props: StageProps) {
-  const { recording, sky, frame, place } = props;
-  useCameraOnFrame(recording, frame);
-  useSurroundings(recording, sky);
-  return place === "rooftop" ? <OnRooftop {...props} /> : <OnRailing {...props} />;
-}
+const ON_RAILING = 108; // pixels of its frame there, which make a pigeon of 66
+const BEATS = 3.4; // per second, like taking off in the film
+const DELIVERS_AT = 0.5; // of the way in from outside
 
-function OnRooftop({ recording, pacer, sky, home, startsHome, frame, ...tell }: StageProps) {
-  const { invalidate, setDpr } = useThree();
+/** One pigeon, always. It is on the rooftop, on the railing, or flying between them. */
+function Stage(props: StageProps) {
+  const { recording, pacer, sky, home, startsHome, layer, roof, railing } = props;
+  const { camera, gl, size, invalidate, setDpr } = useThree();
   const bird = useBird(recording);
-  const { mood, sleep } = useMood(recording, frame);
+  const { mood, sleep, face } = useMood(recording);
   const flight = useMemo(() => new Flight(startsHome), [startsHome]);
-  const told = useRef(tell);
-  told.current = tell;
+  const perch = useRef<"roof" | "railing">("roof");
+  const hop = useRef<{ flight: Hop; to: "roof" | "railing" | "away"; delivered: boolean }>(
+    undefined,
+  );
+  const clock = useRef(0);
+  const ground = useRef<Mesh>(null);
+  const told = useRef(props);
+  told.current = props;
+  useSurroundings(recording, sky);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new wish wakes the loop
-  useEffect(() => invalidate(), [home, invalidate]);
+  useEffect(() => invalidate(), [home, size, invalidate]);
+
+  useEffect(() => {
+    camera.lookAt(...stagePoint(recording.camera.target));
+    const wake = () => invalidate();
+    const resized = new ResizeObserver(wake);
+    if (roof.current) resized.observe(roof.current);
+    window.addEventListener("scroll", wake, { passive: true });
+    return () => {
+      resized.disconnect();
+      window.removeEventListener("scroll", wake);
+    };
+  }, [camera, recording, roof, invalidate]);
 
   useFrame((_, delta) => {
-    if (flight.perched) {
-      const moving = mood.advance(delta);
-      bird.hold(mood.posture);
-      if (!home) {
-        mood.settle();
-        if (mood.settled) flight.leave();
+    if (!roof.current || !railing.current || !layer.current) return;
+    const seconds = Math.min(delta, 0.05);
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const boxes = {
+      roof: boxOf(roof.current),
+      railing: boxOnRailing(railing.current),
+      away: away(ON_RAILING * 1.6, view),
+    };
+    // The rooftop is out of sight exactly when the railing stops at the top.
+    const wanted = railing.current.getBoundingClientRect().top <= 0.5 ? "railing" : "roof";
+
+    const leaves = (to: "roof" | "railing" | "away", from: Box) => {
+      hop.current = { flight: new Hop(outside(from), view), to, delivered: to !== "railing" };
+    };
+    if (!hop.current) {
+      if (flight.away) {
+        if (home && wanted === "railing") {
+          flight.skip("perched");
+          leaves("railing", boxes.away);
+        } else if (home) {
+          perch.current = "roof";
+          flight.comeHome();
+        }
+      } else if (flight.perched) {
+        if (!home) {
+          mood.settle();
+          if (perch.current === "railing") leaves("away", boxes.railing);
+          else if (mood.settled) flight.leave();
+        } else if (perch.current !== wanted) leaves(wanted, boxes[perch.current]);
       }
-      if (moving || !home) invalidate();
-      else sleep();
-      return;
     }
-    if (home) flight.comeHome();
-    const wasFlying = flight.moving;
-    const moment = flight.advance(Math.min(delta, 0.05));
-    bird.show(flight.time);
-    if (moment) told.current.onMoment?.(moment);
-    if (flight.away) return;
-    invalidate();
-    if (!wasFlying) return;
-    const verdict = pacer.frame(delta * 1000);
-    if (verdict === "give up") told.current.onTooSlow?.();
-    else if (verdict) setDpr(verdict.pixelRatio);
+
+    let box = boxes[perch.current];
+    let moving = flight.perched ? mood.advance(delta) || !home : true;
+    bird.mesh.rotation.y = 0;
+    if (hop.current) {
+      const { flight: trip, to } = hop.current;
+      trip.advance(seconds);
+      clock.current += seconds;
+      const air = trip.towards(boxes[to]);
+      box = air.box;
+      const beat = Math.sin(2 * Math.PI * BEATS * clock.current);
+      bird.hold({
+        ...mood.posture,
+        wingsUp: mood.posture.wingsUp + air.effort * (0.5 + 0.5 * beat),
+        wingsDown: mood.posture.wingsDown + air.effort * (0.5 - 0.5 * beat),
+      });
+      bird.mesh.rotation.y = air.turn;
+      if (!hop.current.delivered && trip.share >= DELIVERS_AT) {
+        hop.current.delivered = true;
+        told.current.onMoment("delivers");
+      }
+      if (trip.done) {
+        hop.current = undefined;
+        if (to === "away") {
+          flight.skip("away");
+          told.current.onMoment("gone");
+        } else {
+          perch.current = to;
+          told.current.onMoment("lands");
+        }
+      }
+      moving = true;
+    } else if (flight.perched) {
+      bird.hold(mood.posture);
+    } else {
+      const moment = flight.advance(seconds);
+      bird.show(flight.time);
+      if (moment) told.current.onMoment(moment);
+      moving = flight.moving;
+      const verdict = moving ? pacer.frame(delta * 1000) : undefined;
+      if (verdict === "give up") told.current.onTooSlow();
+      else if (verdict) setDpr(verdict.pixelRatio);
+    }
+
+    // On the rooftop the layer scrolls with the page, so the two never come apart. In the
+    // air and on the railing it stays with the window.
+    const onRoof = !hop.current && perch.current === "roof";
+    layer.current.style.position = onRoof ? "absolute" : "fixed";
+    const scrolled = onRoof ? window.scrollY : 0;
+    bird.mesh.visible = !flight.away;
+    if (ground.current) ground.current.visible = onRoof;
+    face(box);
+    aim(camera as PerspectiveCamera, { ...box, top: box.top + scrolled }, size);
+    gl.domElement.dataset.perch = hop.current ? "air" : flight.away ? "away" : perch.current;
+    if (moving) invalidate();
+    else sleep();
   });
 
   const { sun } = recording.skies[sky] as Recording["skies"][string];
@@ -145,7 +224,7 @@ function OnRooftop({ recording, pacer, sky, home, startsHome, frame, ...tell }: 
       >
         <orthographicCamera attach="shadow-camera" args={SHADOW_AREA} />
       </directionalLight>
-      <mesh receiveShadow rotation-x={-Math.PI / 2}>
+      <mesh ref={ground} receiveShadow rotation-x={-Math.PI / 2}>
         <planeGeometry args={[18, 3.4]} />
         <shadowMaterial color="#2A0A0A" opacity={0.5} />
       </mesh>
@@ -153,49 +232,24 @@ function OnRooftop({ recording, pacer, sky, home, startsHome, frame, ...tell }: 
   );
 }
 
-const FLUTTER_SECONDS = 0.85;
-const FLUTTER_FROM: [number, number] = [7, 11]; // right and up, outside its little window
-const BEATS = 3.4; // per second, like taking off in the film
+function boxOf(element: HTMLElement): Box {
+  const { left, top, height } = element.getBoundingClientRect();
+  return { left, top, height };
+}
 
-/** The small pigeon that keeps the reader company once the rooftop is out of sight. */
-function OnRailing({ recording, home, frame }: StageProps) {
-  const { invalidate } = useThree();
-  const bird = useBird(recording);
-  const { mood, sleep } = useMood(recording, frame);
-  const away = useRef(1);
-  const clock = useRef(0);
+/** Standing on the line, at its right end. */
+function boxOnRailing(railing: HTMLElement): Box {
+  const line = (railing.firstElementChild ?? railing).getBoundingClientRect();
+  return {
+    left: line.right - BODY.right * ON_RAILING * SHAPE - 8,
+    top: line.bottom - BODY.bottom * ON_RAILING + 1,
+    height: ON_RAILING,
+  };
+}
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new wish wakes the loop
-  useEffect(() => invalidate(), [home, invalidate]);
-
-  useFrame((_, delta) => {
-    const seconds = Math.min(delta, 0.05);
-    const step = seconds / FLUTTER_SECONDS;
-    const before = away.current;
-    away.current = home ? Math.max(0, before - step) : Math.min(1, before + step);
-    const moving = mood.advance(delta);
-
-    const distance = away.current ** 2;
-    const beat = Math.sin(2 * Math.PI * BEATS * clock.current);
-    const effort = Math.min(1, away.current * 4);
-    clock.current += seconds;
-    bird.mesh.position.set(FLUTTER_FROM[0] * distance, FLUTTER_FROM[1] * distance, 0);
-    bird.mesh.visible = away.current < 1;
-    bird.hold({
-      ...mood.posture,
-      wingsUp: mood.posture.wingsUp + effort * (0.5 + 0.5 * beat),
-      wingsDown: mood.posture.wingsDown + effort * (0.5 - 0.5 * beat),
-    });
-    if (moving || (away.current !== before && away.current !== (home ? 0 : 1))) invalidate();
-    else if (home && away.current > 0) invalidate();
-    else if (home) sleep();
-  });
-  return (
-    <>
-      <primitive object={bird.mesh} />
-      <directionalLight intensity={1.1} position={[10, 14, 9]} />
-    </>
-  );
+/** Points the camera so the studio's frame falls exactly on the box. */
+function aim(camera: PerspectiveCamera, { left, top, height }: Box, size: Size): void {
+  camera.setViewOffset(height * SHAPE, height, -left, -top, size.width, size.height);
 }
 
 function useBird(recording: Recording): Bird {
@@ -213,13 +267,14 @@ function useBird(recording: Recording): Bird {
 const HEAD = { x: 0.72, y: 0.345 };
 
 /** Its attention: it follows the reader and answers gestures, even from a short sleep. */
-function useMood(recording: Recording, frame: RefObject<HTMLElement | null>) {
+function useMood(recording: Recording) {
   const { invalidate } = useThree();
   const mood = useMemo(() => {
     const { yaw, tilt } = recording.rig;
     return new Mood({ yaw, tilt, pitch: 0 });
   }, [recording]);
   const alarm = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const head = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const stop = pigeon.listen({
@@ -228,10 +283,8 @@ function useMood(recording: Recording, frame: RefObject<HTMLElement | null>) {
         invalidate();
       },
       look: (x, y) => {
-        const box = frame.current?.getBoundingClientRect();
-        if (!box) return;
-        const right = (x - box.left - box.width * HEAD.x) / (window.innerWidth * 0.45);
-        const down = (y - box.top - box.height * HEAD.y) / (window.innerHeight * 0.5);
+        const right = (x - head.current.x) / (window.innerWidth * 0.45);
+        const down = (y - head.current.y) / (window.innerHeight * 0.5);
         mood.look(right, down);
         invalidate();
       },
@@ -240,38 +293,16 @@ function useMood(recording: Recording, frame: RefObject<HTMLElement | null>) {
       stop();
       clearTimeout(alarm.current);
     };
-  }, [mood, frame, invalidate]);
+  }, [mood, invalidate]);
 
   const sleep = useCallback(() => {
     clearTimeout(alarm.current);
     alarm.current = setTimeout(invalidate, mood.rest * 1000);
   }, [mood, invalidate]);
-  return { mood, sleep };
-}
-
-/** Points the camera so the pigeon stands exactly on the rooftop of the picture. */
-function useCameraOnFrame(recording: Recording, frame: RefObject<HTMLElement | null>): void {
-  const { camera, size, invalidate } = useThree();
-  useLayoutEffect(() => {
-    const whole = frame.current;
-    if (!whole) return;
-    camera.lookAt(...stagePoint(recording.camera.target));
-    const align = () => {
-      (camera as PerspectiveCamera).setViewOffset(
-        whole.offsetWidth,
-        whole.offsetHeight,
-        -whole.offsetLeft,
-        -whole.offsetTop,
-        size.width,
-        size.height,
-      );
-      invalidate();
-    };
-    align();
-    const resized = new ResizeObserver(align);
-    resized.observe(whole);
-    return () => resized.disconnect();
-  }, [camera, frame, invalidate, recording, size]);
+  const face = useCallback(({ left, top, height }: Box) => {
+    head.current = { x: left + HEAD.x * height * SHAPE, y: top + HEAD.y * height };
+  }, []);
+  return { mood, sleep, face };
 }
 
 function useSurroundings(recording: Recording, sky: Sky): void {

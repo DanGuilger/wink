@@ -7,6 +7,7 @@ const topic = (id: string, sources = 1, changes: Partial<Topic> = {}): Topic => 
   id,
   title: `Topic ${id}`,
   glance: `What happened with ${id}.`,
+  text: [`Why ${id} happened.`, `What comes after ${id}.`],
   language: "en",
   sources,
   latest: new Date().toISOString(),
@@ -26,9 +27,12 @@ const back = (...topics: Topic[]): Day => ({
   wink: "back",
   sites: 67,
   visited: 67,
+  to_tell: 0,
+  told: 0,
   read: 1341,
   updated: new Date().toISOString(),
   online: true,
+  summary: ["The first half of the day.", "And the second."],
   topics,
 });
 
@@ -62,13 +66,24 @@ async function open(day: Day | undefined) {
   return screen_;
 }
 
-test("says how much it read, and shows the topics in order", async () => {
+test("sums up the day first, and says how much it read", async () => {
   await open(back(topic("a", 3), topic("b")));
 
-  expect(screen.getByRole("status")).toHaveTextContent("1,341 stories on 67 sites");
+  const summary = screen.getByRole("region", { name: "Technology today" });
+  expect(summary).toHaveTextContent("The first half of the day.And the second.");
+  expect(within(summary).getByRole("status")).toHaveTextContent("1,341 stories on 67 sites");
   const [first, second] = screen.getAllByRole("article");
   expect(first).toHaveTextContent("Told by 3 sites");
   expect(second).toHaveTextContent("Told by Site 1");
+});
+
+test("without a model, the day is in the words of the sites, and it says so", async () => {
+  const bare = { text: [] };
+  await open({ ...back(topic("a", 2, bare), topic("b", 1, bare)), summary: [] });
+
+  const summary = screen.getByRole("region", { name: "Technology today" });
+  expect(summary).toHaveTextContent("What happened with a.What happened with b.");
+  expect(summary).toHaveTextContent("no local model");
 });
 
 test("counts the sites while it is out, and shows the news when it is back", async () => {
@@ -79,6 +94,32 @@ test("counts the sites while it is out, and shows the news when it is back", asy
   await pass(1000);
 
   expect(screen.getByRole("article")).toHaveTextContent("Topic a");
+});
+
+test("while it is still writing, it says whose words these are", async () => {
+  const bare = { text: [] };
+  await open({ ...back(topic("a", 2, bare)), summary: [], to_tell: 8, told: 3 });
+  const summary = screen.getByRole("region", { name: "Technology today" });
+  expect(summary).toHaveTextContent("Mine are on the way: 3 of 8");
+
+  answer = { ...(answer as Day), summary: ["All of it, told."], told: 8 };
+  await pass(1000);
+
+  expect(summary).toHaveTextContent("All of it, told.");
+});
+
+test("topics already told need no excuse while the day as a whole is missing", async () => {
+  await open({ ...back(topic("a"), topic("b")), summary: [], to_tell: 8, told: 8 });
+
+  const summary = screen.getByRole("region", { name: "Technology today" });
+  expect(summary).toHaveTextContent("What happened with a.What happened with b.");
+  expect(summary).not.toHaveTextContent("words");
+});
+
+test("says how far the writing is", async () => {
+  await open({ ...back(topic("a")), wink: "out", to_tell: 8, told: 3 });
+
+  expect(screen.getByRole("status")).toHaveTextContent("3 of 8 topics");
 });
 
 test("says so when no site answered", async () => {
@@ -93,11 +134,18 @@ test("a quiet day is good news", async () => {
   expect(screen.getByRole("heading")).toHaveTextContent("Nothing worth the flight");
 });
 
-test("unfolds how each site tells it", async () => {
+test("unfolds into running text, with the sources at the end", async () => {
   await open(back(topic("a", 8)));
+  expect(screen.queryByText("Why a happened.")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Tell me more" }));
 
+  const page = screen.getByRole("article").textContent ?? "";
+  const order = ["What happened with a.", "Why a happened.", "Where this comes from"];
+  expect(order.map((words) => page.indexOf(words))).toEqual(
+    order.map((words) => page.indexOf(words)).toSorted((x, y) => x - y),
+  );
+  expect(page).toContain("Why a happened.");
   expect(screen.getAllByRole("link")).toHaveLength(6);
   expect(screen.getByText(/And 2 more: Site 7, Site 8/)).toBeVisible();
 });
@@ -126,9 +174,9 @@ test("leaves out what the reader let go before", async () => {
 
 test("keeps the smaller things folded until asked", async () => {
   await open(back(...Array.from({ length: 20 }, (_, i) => topic(`t${i}`))));
-  expect(screen.getAllByRole("article")).toHaveLength(12);
+  expect(screen.getAllByRole("article")).toHaveLength(8);
 
-  fireEvent.click(screen.getByRole("button", { name: "Show 8 smaller things" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show 12 smaller things" }));
 
   expect(screen.getAllByRole("article")).toHaveLength(20);
 });

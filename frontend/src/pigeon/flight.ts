@@ -39,6 +39,12 @@ export class Flight {
     this.time = 0;
   }
 
+  /** Goes or comes without the film, as from the railing. */
+  skip(to: "away" | "perched"): void {
+    this.leg = to;
+    this.time = to === "away" ? GONE : PERCHED;
+  }
+
   /** Moves on by `seconds` and says what happened meanwhile, if anything did. */
   advance(seconds: number): Moment | undefined {
     if (!this.moving) return undefined;

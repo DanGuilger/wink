@@ -23,12 +23,14 @@ test("tells what happened, with what more sites tell first", async ({ page }) =>
 
   const first = page.getByRole("article").first();
   await expect(first).toContainText("Told by 3 sites");
-  await expect(first.getByRole("heading", { level: 2 })).toHaveText(LUMEN);
-  await expect(page.getByRole("status")).toContainText("on 5 sites");
+  await expect(first.getByRole("heading")).toHaveText(LUMEN);
+  const summary = page.getByRole("region", { name: "Technology today" });
+  await expect(summary).toContainText(/Lumen/);
+  await expect(summary).toContainText("on 5 sites");
   await expect(page.getByText("Deals:")).toHaveCount(0);
 });
 
-test("unfolds a topic into how each site tells it", async ({ page }) => {
+test("unfolds a topic into the whole text, with its sources", async ({ page }) => {
   await open(page);
   const card = topic(page, /primary schools/);
 

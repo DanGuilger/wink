@@ -54,6 +54,9 @@ Know what happened today, before any model.
 - [x] Reports of the same story become one topic. Promotions stay out.
 - [x] Topics ordered by how many sources tell them and how recent they are.
 - [x] The screen of the day: topics that unfold, are kept or let go.
+- [x] The day in running text: a summary at the top, and each topic told from beginning
+  to end with its sources below. Brought forward from block 3, because without it
+  the day was a list of other people's headlines.
 - [x] The pigeon as a character: it goes out for the news, brings the pages, looks
   where you look and answers what you say.
 - [ ] Wink says when a source stops working, and lets you choose languages.
@@ -71,10 +74,11 @@ Know how to measure before trusting a model.
   are really in its sources.
 - **Done when:** anyone can repeat both scores with one command.
 
-#### Block 3 · Wink tells you what happened · `0.3`
-The local model writes; the sources keep it honest.
-- An opening for the day and a short text per topic, in Wink's voice, with the
-  source of every sentence. Written ahead of time, in the background.
+#### Block 3 · Told well, on any computer · `0.3`
+The writing arrived in block 1. Here it gets the ruler of block 2.
+- The small model as faithful as the large one: today it sometimes swaps who did what.
+- The source of every sentence, and not only of the whole topic.
+- More of Wink's voice in the summary of the day.
 - What may come next in a story, when its sources say so.
 - Without a model, the topics and headlines of block 1 stay.
 - **Done when:** the summaries reach the faithfulness agreed in block 2, on the
