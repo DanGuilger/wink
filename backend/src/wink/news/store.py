@@ -11,15 +11,19 @@ from wink.news.feeds import Reading
 from wink.news.story import Story
 
 KEEP = timedelta(days=7)
+VERSION = 3  # of the tables. Stories from an older one are fetched again
 TABLES = """
 CREATE TABLE IF NOT EXISTS story (
     link TEXT PRIMARY KEY, source TEXT NOT NULL, language TEXT NOT NULL,
-    title TEXT NOT NULL, summary TEXT NOT NULL, published TEXT NOT NULL
+    title TEXT NOT NULL, summary TEXT NOT NULL, published TEXT NOT NULL, body TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS story_published ON story (published);
 CREATE TABLE IF NOT EXISTS source (
     id TEXT PRIMARY KEY, etag TEXT NOT NULL, modified TEXT NOT NULL,
     answered TEXT, problem TEXT NOT NULL, failures INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS writing (
+    topic TEXT PRIMARY KEY, sites INTEGER NOT NULL, written TEXT NOT NULL, text TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS interest (
     link TEXT PRIMARY KEY, interested INTEGER NOT NULL, said TEXT NOT NULL
@@ -33,7 +37,11 @@ class Store:
             path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._base = sqlite3.connect(path, check_same_thread=False)
-        self._base.executescript(TABLES)
+        ((version,),) = self._base.execute("PRAGMA user_version")
+        if version != VERSION:
+            for table in ("story", "source", "writing"):
+                self._base.execute(f"DROP TABLE IF EXISTS {table}")
+        self._base.executescript(f"{TABLES}; PRAGMA user_version = {VERSION}")
 
     def close(self) -> None:
         self._base.close()
@@ -44,10 +52,18 @@ class Store:
         answered = None if reading.problem else now.isoformat()
         with self._lock, self._base as base:
             base.executemany(
-                "INSERT INTO story VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (link) DO UPDATE"
-                " SET title = excluded.title, summary = excluded.summary",
+                "INSERT INTO story VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (link) DO UPDATE"
+                " SET title = excluded.title, summary = excluded.summary, body = excluded.body",
                 [
-                    (s.link, s.source, s.language, s.title, s.summary, s.published.isoformat())
+                    (
+                        s.link,
+                        s.source,
+                        s.language,
+                        s.title,
+                        s.summary,
+                        s.published.isoformat(),
+                        s.body,
+                    )
                     for s in reading.stories
                     if s.published > now - KEEP
                 ],
@@ -70,6 +86,7 @@ class Store:
         limit = (datetime.now(UTC) - KEEP).isoformat()
         with self._lock, self._base as base:
             base.execute("DELETE FROM story WHERE published < ?", (limit,))
+            base.execute("DELETE FROM writing WHERE written < ?", (limit,))
 
     def stamps(self) -> dict[str, tuple[str, str]]:
         return {
@@ -86,13 +103,13 @@ class Store:
         spoken = tuple(languages)
         marks = ", ".join("?" * len(spoken))
         rows = self._all(
-            "SELECT link, source, language, title, summary, published FROM story"
+            "SELECT link, source, language, title, summary, published, body FROM story"
             f" WHERE published >= ? AND language IN ({marks}) ORDER BY published",
             (since.isoformat(), *spoken),
         )
         return [
-            Story(link, source, language, title, summary, datetime.fromisoformat(published))
-            for link, source, language, title, summary, published in rows
+            Story(link, source, language, title, summary, datetime.fromisoformat(when), body)
+            for link, source, language, title, summary, when, body in rows
         ]
 
     def interests(self) -> dict[str, bool]:
@@ -113,6 +130,18 @@ class Store:
                         "INSERT OR REPLACE INTO interest VALUES (?, ?, ?)",
                         (link, interested, now),
                     )
+
+    def writings(self) -> dict[str, tuple[int, str]]:
+        """What Wink already told, by topic: how many sites there were, and the text."""
+        rows = self._all("SELECT topic, sites, text FROM writing")
+        return {topic: (int(sites), text) for topic, sites, text in rows}
+
+    def keep_writing(self, topic: str, sites: int, text: str) -> None:
+        now = datetime.now(UTC).isoformat()
+        with self._lock, self._base as base:
+            base.execute(
+                "INSERT OR REPLACE INTO writing VALUES (?, ?, ?, ?)", (topic, sites, now, text)
+            )
 
     def _all(self, query: str, values: tuple[str, ...] = ()) -> list[tuple[str, ...]]:
         with self._lock, closing(self._base.execute(query, values)) as rows:

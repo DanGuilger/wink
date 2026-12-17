@@ -46,6 +46,22 @@ is what Ollama reports.
   firewalls affected homes, and thought aloud even when told not to.
 - **granite4:tiny-h** was correct but wordy, and awkward in Portuguese.
 
+## One size up
+
+The same day, with the whole pages Wink shows now, on the RTX 4070:
+
+| Model | Keeps straight who did what | A topic |
+|---|---|---|
+| gemma4:e2b | Not always: flaws found *with* a tool became flaws *in* the tool | 0.8 s |
+| gemma4:e2b, reading its own text again | No better, and it copied sentences from the sites | 2.5 s |
+| qwen3.5:4b | Yes, with awkward titles | 2.5 s |
+| **gemma4:12b** | **Yes, in the five stories compared** | 3.3 s |
+
+So Wink uses gemma4:12b where someone already has it and it writes at least 20 tokens a
+second, and gemma4:e2b everywhere else. Numbers and names that are not in the sources
+are always refused, but only a better model, or the evaluation of block 2, catches a
+swapped role.
+
 ## What still needs work
 
 - It points to the right story but sometimes to the wrong source among the three.

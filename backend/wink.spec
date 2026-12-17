@@ -1,7 +1,7 @@
 # Packs Wink into a folder with Wink.exe, with Python and the interface inside.
 # Run with `pnpm package`.
 
-from PyInstaller.utils.hooks import copy_metadata
+from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 contents = Analysis(
     ["src/wink/__main__.py"],
@@ -10,6 +10,8 @@ contents = Analysis(
         ("src/wink/wink.ico", "wink"),
         ("src/wink/news/technology.json", "wink/news"),
         *copy_metadata("wink"),
+        *collect_data_files("trafilatura"),
+        *collect_data_files("justext"),
     ],
     excludes=["tkinter"],
 )

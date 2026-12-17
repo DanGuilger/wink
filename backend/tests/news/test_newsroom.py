@@ -2,16 +2,18 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
+from typing import Any, ClassVar
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
 from wink.app import create_app
-from wink.news import feeds, newsroom
+from wink.news import articles, feeds, newsroom
+from wink.news.model import Model
 from wink.news.newsroom import Newsroom, technology
 from wink.news.store import KEEP, Store
-from wink.news.story import Source
+from wink.news.story import Source, Story
 
 SOURCES = [
     Source("one", "One", "en", "https://one.example/feed"),
@@ -29,6 +31,10 @@ def feed(*titles: str, hours: float = 1) -> str:
         for i, title in enumerate(titles)
     )
     return f'<?xml version="1.0"?><rss version="2.0"><channel>{items}</channel></rss>'
+
+
+async def no_model() -> list[Model]:
+    return []
 
 
 class Web:
@@ -59,14 +65,20 @@ def web(monkeypatch: pytest.MonkeyPatch) -> Web:
         return read_all(*arguments, transport=httpx2.MockTransport(internet.answer))  # pyright: ignore
 
     read_all = feeds.read_all
+
+    async def read_in_the_fake_web(stories: list[Story]) -> dict[str, str]:
+        return await words_of(stories, httpx2.MockTransport(internet.answer))
+
+    words_of = articles.words_of
     monkeypatch.setattr(newsroom, "read_all", through_the_fake_web)
+    monkeypatch.setattr(newsroom, "words_of", read_in_the_fake_web)
     return internet
 
 
 @pytest.fixture
 def room(web: Web, tmp_path: Path):
     store = Store(tmp_path / "wink.db")
-    yield Newsroom(store, SOURCES, ["en", "pt"])
+    yield Newsroom(store, SOURCES, ["en", "pt"], no_model)
     store.close()
 
 
@@ -115,7 +127,7 @@ def test_sites_learn_nothing_about_the_reader(room: Newsroom, web: Web):
 def test_the_day_is_there_when_wink_opens_again(web: Web, tmp_path: Path):
     for expected in ("out", "kept"):
         store = Store(tmp_path / "wink.db")
-        room = Newsroom(store, SOURCES, ["en", "pt"])
+        room = Newsroom(store, SOURCES, ["en", "pt"], no_model)
         if expected == "out":
             asyncio.run(room.fly())
         else:
@@ -166,3 +178,91 @@ def test_the_list_of_sites_is_sound():
     assert len({site.id for site in sites}) == len(sites) > 50
     assert {site.language for site in sites} == {"en", "pt"}
     assert all(site.feed.startswith("https://") for site in sites)
+
+
+class FakeModel(Model):
+    """Answers at once, in the shape that was asked."""
+
+    asked: ClassVar[list[str]] = []
+    says: ClassVar[str] = "Adobe added a switch to Photoshop and told everyone about it."
+
+    async def fill(
+        self, system: str, request: str, form: dict[str, Any], longest: int
+    ) -> dict[str, Any]:
+        self.asked.append(request)
+        return dict.fromkeys(form["properties"], self.says)
+
+
+@pytest.fixture
+def writing_room(web: Web, tmp_path: Path):
+    FakeModel.asked.clear()
+
+    async def a_model() -> list[Model]:
+        return [FakeModel("fake")]
+
+    store = Store(tmp_path / "wink.db")
+    yield Newsroom(store, SOURCES[:2], ["en"], a_model)
+    store.close()
+
+
+def test_comes_back_with_the_topics_told(writing_room: Newsroom):
+    asyncio.run(writing_room.fly())
+
+    today = writing_room.today()
+    assert today.told == today.to_tell == len(today.topics)
+    assert all(topic.text == [FakeModel.says] * 2 for topic in today.topics)
+    assert all(topic.tellings for topic in today.topics)
+
+
+def test_tells_a_topic_only_once(writing_room: Newsroom):
+    asyncio.run(writing_room.fly())
+    told = len(FakeModel.asked)
+
+    asyncio.run(writing_room.fly())
+
+    assert writing_room.today().topics[0].text
+    assert FakeModel.asked[told:] == []
+
+
+def test_without_a_model_the_sites_speak_for_themselves(room: Newsroom):
+    asyncio.run(room.fly())
+
+    today = room.today()
+    assert today.summary == []
+    assert all(topic.title and topic.text == [] for topic in today.topics)
+
+
+def test_what_the_model_makes_up_is_not_shown(
+    writing_room: Newsroom, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(FakeModel, "says", "Adobe paid 900 million for the Moonbase company.")
+
+    asyncio.run(writing_room.fly())
+
+    assert all(topic.text == [] for topic in writing_room.today().topics)
+
+
+class StuckModel(FakeModel):
+    """Another program took the graphics card."""
+
+    async def fill(
+        self, system: str, request: str, form: dict[str, Any], longest: int
+    ) -> dict[str, Any]:
+        await asyncio.sleep(60)
+        raise AssertionError("nobody should wait this long")
+
+
+def test_a_model_that_gets_stuck_gives_way_to_a_lighter_one(
+    web: Web, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    async def both() -> list[Model]:
+        return [StuckModel("large"), FakeModel("small")]
+
+    monkeypatch.setattr(newsroom, "TOO_SLOW", 0.05)
+    store = Store(tmp_path / "wink.db")
+    room = Newsroom(store, SOURCES[:2], ["en"], both)
+
+    asyncio.run(room.fly())
+
+    assert room.today().topics[0].text
+    store.close()
