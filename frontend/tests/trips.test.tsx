@@ -98,3 +98,19 @@ test("a trip too quick to be seen still brings its news", async () => {
   act(() => onMoment("delivers"));
   expect(screen.getByRole("heading", { name: "After" })).toBeVisible();
 });
+
+test("landing on the bar with nothing new keeps the way back to a page let go", async () => {
+  Element.prototype.animate = () => ({ finished: Promise.resolve() }) as unknown as Animation;
+  answer = day("Before");
+  render(<DayScreen />);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  fireEvent.click(screen.getByRole("button", { name: "Not for me" }));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+
+  const topics = answer.topics.map((topic) => ({ ...topic, interested: false }));
+  answer = { ...answer, topics };
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  act(() => onMoment("delivers"));
+
+  expect(screen.getByRole("button", { name: "Bring it back" })).toBeVisible();
+});
