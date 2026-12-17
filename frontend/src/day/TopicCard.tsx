@@ -3,6 +3,7 @@ import type { Topic } from "../api/useDay.ts";
 import { pigeon } from "../pigeon/attention.ts";
 import { ago } from "../text/ago.ts";
 import { text } from "../text/text.ts";
+import { listOf } from "../text/traits.ts";
 import { letGo, rearrange } from "./delivery.ts";
 import { Sources } from "./Sources.tsx";
 
@@ -10,11 +11,13 @@ interface TopicCardProps {
   topic: Topic;
   still: boolean;
   onSay: (interested: boolean | null) => void;
+  /** The reader asks what Wink knows about them. */
+  onWhy: () => void;
 }
 
 /** Something that happened. Every page has the same parts in the same places: who tells
     it, the title, what happened, and what can be done. Unfolded, the text goes on. */
-export function TopicCard({ topic, still, onSay }: TopicCardProps) {
+export function TopicCard({ topic, still, onSay, onWhy }: TopicCardProps) {
   const page = useRef<HTMLElement>(null);
   const whole = useId();
   const [open, setOpen] = useState(false);
@@ -57,12 +60,13 @@ export function TopicCard({ topic, still, onSay }: TopicCardProps) {
       style={name}
     >
       <p className="topic-told">
-        {topic.sources === 1
-          ? text("topic.told.one", { source: topic.tellings[0]?.source ?? "" })
-          : text(topic.countries > 1 ? "topic.told.countries" : "topic.told", {
-              count: topic.sources,
-              countries: topic.countries,
-            })}
+        {topic.why.length > 0 ? (
+          <button type="button" className="topic-why" onClick={onWhy}>
+            {text("topic.why", { traits: listOf(topic.why) })}
+          </button>
+        ) : (
+          toldBy(topic)
+        )}
         {" · "}
         {ago(new Date(topic.latest))}
       </p>
@@ -104,6 +108,14 @@ export function TopicCard({ topic, still, onSay }: TopicCardProps) {
   );
 }
 
+function toldBy({ sources, countries, tellings }: Topic): string {
+  if (sources === 1) return text("topic.told.one", { source: tellings[0]?.source ?? "" });
+  return text(countries > 1 ? "topic.told.countries" : "topic.told", {
+    count: sources,
+    countries,
+  });
+}
+
 /** The topic from beginning to end, and only then where it comes from. */
 function Whole({ topic }: { topic: Topic }) {
   return (
@@ -121,7 +133,7 @@ function Whole({ topic }: { topic: Topic }) {
                 </p>
               ))}
       </div>
-      <Sources tellings={topic.tellings} />
+      <Sources topic={topic} />
     </div>
   );
 }

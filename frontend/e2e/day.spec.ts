@@ -175,6 +175,44 @@ async function openWithOffers(page: Page): Promise<void> {
 
 inEveryWindow("what Wink offers", openWithOffers);
 
+/** With something learned, corrected and to choose. The day behind it is not looked at. */
+async function openTaste(page: Page): Promise<void> {
+  const subject = (id: string, level = 0, corrected = false) => ({
+    id,
+    level,
+    corrected,
+    yes: 3,
+    no: 0,
+  });
+  const traits = [
+    subject("subject:computers", 1),
+    subject("kind:law_or_government", 1),
+    subject("name:Pocketwave", -1, true),
+    subject("subject:telecom"),
+    subject("subject:ai"),
+  ];
+  await page.route("**/api/day", async (route) => {
+    const day = await (await route.fetch()).json();
+    const liked = { why: ["subject:ai", "kind:law_or_government"] };
+    await route.fulfill({
+      json: { ...day, topics: day.topics.map((t: object) => ({ ...t, ...liked })) },
+    });
+  });
+  await page.route("**/api/taste", (route) => route.fulfill({ json: { answers: 12, traits } }));
+  await open(page);
+  await page.getByRole("button", { name: "What I learned about you" }).click();
+  await expect(page.getByRole("group", { name: "Pocketwave" })).toBeVisible();
+  // The check reads what is drawn, and part of a tall sheet is out of sight until it scrolls.
+  await page.addStyleTag({
+    content: `main > :not(dialog) { display: none !important; }
+      dialog { position: absolute !important; margin: 0 auto !important;
+        max-height: none !important; animation: none !important; }`,
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+inEveryWindow("what Wink learned", openTaste);
+
 test("an unfolded topic fits a small window", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 600 });
   await open(page);

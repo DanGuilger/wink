@@ -84,6 +84,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/taste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Taste
+         * @description What Wink learned from the answers of the reader.
+         */
+        get: operations["getTaste"];
+        put?: never;
+        post?: never;
+        /**
+         * Forget
+         * @description Starts again, as if nothing had ever been answered.
+         */
+        delete: operations["forgetTaste"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taste/{trait}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct
+         * @description What the reader says about their own taste wins over what was learned.
+         */
+        put: operations["correctTaste"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/model": {
         parameters: {
             query?: never;
@@ -140,6 +184,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Correction */
+        Correction: {
+            /** Level */
+            level: (-1 | 0 | 1) | null;
+        };
         /**
          * Day
          * @description What the first screen shows.
@@ -182,6 +231,16 @@ export interface components {
         Interest: {
             /** Interested */
             interested: boolean | null;
+        };
+        /**
+         * Learned
+         * @description What Wink learned, and every subject the reader can set.
+         */
+        Learned: {
+            /** Traits */
+            traits: components["schemas"]["Trait"][];
+            /** Answers */
+            answers: number;
         };
         /**
          * ModelSetup
@@ -283,8 +342,32 @@ export interface components {
             latest: string;
             /** Interested */
             interested: boolean | null;
+            /**
+             * Why
+             * @default []
+             */
+            why: string[];
             /** Tellings */
             tellings: components["schemas"]["Telling"][];
+        };
+        /**
+         * Trait
+         * @description Something about the news the reader likes or not, like a subject or a company.
+         */
+        Trait: {
+            /** Id */
+            id: string;
+            /**
+             * Level
+             * @enum {integer}
+             */
+            level: -1 | 0 | 1;
+            /** Yes */
+            yes: number;
+            /** No */
+            no: number;
+            /** Corrected */
+            corrected: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -389,6 +472,81 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTaste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Learned"];
+                };
+            };
+        };
+    };
+    forgetTaste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Learned"];
+                };
+            };
+        };
+    };
+    correctTaste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trait: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Correction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Learned"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { ModelSetup, Start } from "../src/api/useAsked.ts";
+import type { Learned, ModelSetup, Start, Trait } from "../src/api/useAsked.ts";
 import type { Day, Topic } from "../src/api/useDay.ts";
 import { DayScreen } from "../src/day/DayScreen.tsx";
 
@@ -15,6 +15,7 @@ const topic = (id: string, sources = 1, changes: Partial<Topic> = {}): Topic => 
   countries: 1,
   latest: new Date().toISOString(),
   interested: null,
+  why: [],
   tellings: Array.from({ length: sources }, (_, i) => ({
     source: `Site ${i + 1}`,
     title: `${id} as site ${i + 1} tells it`,
@@ -23,6 +24,15 @@ const topic = (id: string, sources = 1, changes: Partial<Topic> = {}): Topic => 
     language: "en",
     published: new Date().toISOString(),
   })),
+  ...changes,
+});
+
+const trait = (id: string, changes: Partial<Trait> = {}): Trait => ({
+  id,
+  level: 0,
+  yes: 0,
+  no: 0,
+  corrected: false,
   ...changes,
 });
 
@@ -44,10 +54,20 @@ const back = (...topics: Topic[]): Day => ({
 let answer: Day | undefined;
 let setup: ModelSetup;
 let start: Start;
+let learned: Learned;
 let said: [url: string, body: unknown][];
 
 beforeEach(() => {
   said = [];
+  // The browser of these tests has no dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+  learned = { answers: 0, traits: [trait("subject:ai"), trait("subject:phones")] };
   start = { possible: false, on: false, asked: false };
   setup = {
     missing: "everything",
@@ -68,7 +88,8 @@ beforeEach(() => {
     if (!answer) throw new TypeError("Failed to fetch");
     if (request.method === "PUT") {
       const path = new URL(request.url).pathname;
-      said.push([path, await request.json()]);
+      said.push([decodeURIComponent(path), await request.json()]);
+      if (path.startsWith("/api/taste")) return Response.json(learned);
       if (path === "/api/start") return Response.json({ ...start, asked: true });
       return new Response(null, { status: 204 });
     }
@@ -76,6 +97,10 @@ beforeEach(() => {
     if (about === "/api/model") {
       if (request.method !== "GET") said.push([about, request.method]);
       return Response.json(setup);
+    }
+    if (about.startsWith("/api/taste")) {
+      if (request.method !== "GET") said.push([decodeURIComponent(about), request.method]);
+      return Response.json(learned);
     }
     return Response.json(about === "/api/start" ? start : answer);
   });
@@ -328,4 +353,57 @@ test("offers to open with Windows only until there is an answer", async () => {
 
   expect(said).toContainEqual(["/api/start", { on: false }]);
   expect(screen.queryByText(/open with Windows/)).toBeNull();
+});
+
+test("a page that is there for the reader says why", async () => {
+  await open(back(topic("a", 9, { why: ["subject:ai", "name:Nvidia"] }), topic("b", 3)));
+
+  const [a, b] = screen.getAllByRole("article");
+  expect(a).toHaveTextContent("You like AI and Nvidia");
+  expect(b).toHaveTextContent("Told by 3 sites");
+});
+
+test("shows what it learned, and is corrected", async () => {
+  learned = {
+    answers: 5,
+    traits: [
+      trait("subject:ai", { level: 1, yes: 4 }),
+      trait("name:Nvidia", { level: -1, no: 2, corrected: true }),
+      trait("subject:phones"),
+    ],
+  };
+  await open(back(topic("a", 2, { why: ["subject:ai"] })));
+
+  fireEvent.click(screen.getByRole("button", { name: "You like AI" }));
+  await pass(0);
+
+  const sheet = screen.getByRole("dialog", { name: "What I learned about you" });
+  expect(sheet).toHaveTextContent("From 5 answers of yours. It stays on this computer.");
+  const ai = within(sheet).getByRole("group", { name: "AI" });
+  expect(within(ai).getByRole("button", { name: "More" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  fireEvent.click(within(ai).getByRole("button", { name: "Less" }));
+  fireEvent.click(within(sheet).getByRole("button", { name: "Let me decide" }));
+  await pass(0);
+  expect(said).toContainEqual(["/api/taste/subject:ai", { level: -1 }]);
+  expect(said).toContainEqual(["/api/taste/name:Nvidia", { level: null }]);
+
+  fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("forgets everything only when the reader is sure", async () => {
+  learned = { answers: 1, traits: [trait("subject:ai", { level: 1, yes: 1 })] };
+  await open(back(topic("a")));
+  fireEvent.click(screen.getByRole("button", { name: "What I learned about you" }));
+  await pass(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "Forget it all" }));
+  expect(said).not.toContainEqual(["/api/taste", "DELETE"]);
+  fireEvent.click(screen.getByRole("button", { name: "Forget it all" }));
+  await pass(0);
+
+  expect(said).toContainEqual(["/api/taste", "DELETE"]);
 });

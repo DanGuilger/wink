@@ -16,11 +16,13 @@ from pydantic import BaseModel
 
 from wink.news import day, kinds, model, repeats, writer
 from wink.news.articles import words_of
+from wink.news.day import FIRST_PAGE
 from wink.news.feeds import Reading, read_all
 from wink.news.model import Model, NoAnswer
 from wink.news.reader import INTERFACE_LANGUAGE, Reader, of_this_computer
 from wink.news.store import Store
 from wink.news.story import Source, Story
+from wink.news.taste import Taste, traits_of
 from wink.news.topics import Topic
 from wink.news.writer import Account, Writing
 
@@ -29,7 +31,6 @@ OFFLINE = timedelta(minutes=1)  # the network often wakes up after the computer
 LOOK = 15.0  # seconds between one look at the clock and the next
 WELCOME = timedelta(seconds=4)  # time to greet whoever opened Wink before going out
 
-FIRST_PAGE = 8  # topics in the summary of the day, each with its page
 SPARE = 4  # more, for when some of them turn out to tell the same
 ENOUGH_OF_THE_DAY = 0.75  # of the summary. One that went wrong is left to its page
 SORTED = 40  # topics to sort by kind, the ones most sites tell
@@ -105,6 +106,7 @@ class Newsroom:
         self._updated: datetime | None = None
         self._topics: list[day.TopicOfTheDay] = []
         self._gathered: list[Topic] = []
+        self._traits: dict[str, tuple[str, ...]] = {}
         self._stories: dict[str, Story] = {}
         self._summary = Summary()
         self._read = 0
@@ -137,9 +139,14 @@ class Newsroom:
         for i, known in enumerate(self._topics):
             if known.id == topic:
                 self._store.say({telling.link: interested for telling in known.tellings})
+                self._store.learn(topic, interested, self._traits.get(topic, ()))
                 self._topics[i] = known.model_copy(update={"interested": interested})
                 return True
         return False
+
+    def taste(self) -> Taste:
+        """What the reader likes, as far as their answers tell."""
+        return Taste(self._store.lessons(), self._store.corrections(), datetime.now(UTC))
 
     async def fly(self) -> None:
         """One trip to every site, and the first topics told before coming back.
@@ -205,10 +212,21 @@ class Newsroom:
 
     def _put_in_order(self) -> None:
         now = datetime.now(UTC)
-        biggest = day.biggest(
-            self._gathered, self._by_id, self.reader, now, self._store.kinds()
-        )
+        sortings = self._store.sortings()
+        taste = self.taste()
+        self._traits = {
+            id_: traits_of(topic, sortings.get(id_), self._ordinary)
+            for topic in self._gathered
+            for id_ in (day.topic_id(topic),)
+        }
+
+        def liked(topic: Topic) -> float:
+            return taste.factor(self._traits[day.topic_id(topic)])
+
+        biggest = day.biggest(self._gathered, self._by_id, self.reader, now, sortings, liked)
         topics = day.tell(biggest, self._by_id, self.reader, self._store.interests())
+        for topic in topics:
+            topic.why = taste.reasons(self._traits[topic.id])
         known = self._store.writings()
         for topic in topics:
             if topic.id in known:
@@ -288,14 +306,14 @@ class Newsroom:
 
     async def _sort_by_kind(self) -> None:
         """Ask what kind of news the new topics are, and put the day in order again."""
-        known = self._store.kinds()
+        known = self._store.sortings()
         told_most = day.biggest(self._gathered, self._by_id, self.reader, datetime.now(UTC))
         new = [t for t in told_most[:SORTED] if day.topic_id(t) not in known]
         if not new:
             return
         found = await self._by_the_best(partial(kinds.sort, topics=new))
         pairs = zip(new, found, strict=True)
-        self._store.keep_kinds({day.topic_id(topic): kind for topic, kind in pairs if kind})
+        self._store.keep_sortings({day.topic_id(topic): one for topic, one in pairs if one})
         self._put_in_order()
 
     async def _words_of(self, topics: list[day.TopicOfTheDay]) -> dict[str, list[Account]]:

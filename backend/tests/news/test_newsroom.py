@@ -195,8 +195,11 @@ class FakeModel(Model):
         self, system: str, request: str, form: dict[str, Any], longest: int
     ) -> dict[str, Any]:
         self.asked.append(request)
+        return self.filled(form)
+
+    def filled(self, form: dict[str, Any]) -> dict[str, Any]:
         return {
-            name: dict.fromkeys(field["properties"], self.says)
+            name: self.filled(field)
             if field["type"] == "object"
             else field.get("enum", [self.says])[0]
             for name, field in form["properties"].items()
@@ -488,7 +491,9 @@ class Teller(FakeModel):
         said = [text for title, text in STORIES.items() if title in request]
         answers = dict[str, Any]()
         for name, field in form["properties"].items():
-            if field["type"] == "object":
+            if "kind" in field.get("properties", {}):
+                answers[name] = self.filled(field)
+            elif field["type"] == "object":
                 part = request.split(f"STORY {name.split('_')[1]}\n")[1].split("\n\n")[0]
                 (told,) = [text for title, text in STORIES.items() if title in part]
                 answers[name] = {"news": told, "more": told}
@@ -520,3 +525,60 @@ def test_the_summary_tells_each_thing_once_and_fills_the_gap(
     assert len(again.today().topics) == len(STORIES) - 1  # it is remembered
     assert again.today().summary == room.today().summary
     store.close()
+
+
+class Subjects(FakeModel):
+    """Knows what each title is about, and tells the rest as the others do."""
+
+    async def fill(
+        self, system: str, request: str, form: dict[str, Any], longest: int
+    ) -> dict[str, Any]:
+        answers = await super().fill(system, request, form, longest)
+        for line in request.splitlines():
+            if line.startswith("TOPIC "):
+                number, title = line.removeprefix("TOPIC ").split(": ", 1)
+                about = "cars" if "car" in title else "games" if "game" in title else "apps"
+                answers[f"topic_{number}"] = {"kind": "business", "about": about}
+        return answers
+
+
+def test_the_answers_of_one_day_change_the_next(web: Web, tmp_path: Path):
+    async def a_model() -> list[Model]:
+        return [Subjects("fake")]
+
+    def opens_with(room: Newsroom) -> str:
+        asyncio.run(fly_and_write(room))
+        return room.today().topics[0].tellings[0].title
+
+    today = ("Tessel electric car", "Pocketwave yellow game", "Lumen cooking app")
+    tomorrow = ("Garden puzzle game", "Harbor small car", "Violin teacher app")
+    web.pages = {"one.example": httpx2.Response(200, text=feed(*today))}
+    store = Store(tmp_path / "wink.db")
+    room = Newsroom(store, SOURCES[:1], READER, a_model)
+    opens_with(room)
+    for topic in list(room.today().topics):
+        title = topic.tellings[0].title
+        if "app" not in title:
+            room.say(topic.id, "car" in title)
+
+    web.pages = {"one.example": httpx2.Response(200, text=feed(*tomorrow, hours=0.5))}
+    assert opens_with(Newsroom(store, SOURCES[:1], READER, a_model)) == "Harbor small car"
+    stranger = Newsroom(Store(":memory:"), SOURCES[:1], READER, a_model)
+    assert opens_with(stranger) == "Garden puzzle game"
+
+    later = Newsroom(store, SOURCES[:1], READER, a_model)
+    later.prepare()
+    why = {topic.tellings[0].title: topic.why for topic in later.today().topics}
+    assert why["Harbor small car"] == ["subject:cars"]
+    assert why["Garden puzzle game"] == why["Violin teacher app"] == []
+    store.close()
+
+
+def test_taking_an_answer_back_unlearns_it(writing_room: Newsroom, tmp_path: Path):
+    asyncio.run(fly_and_write(writing_room))
+    topic = writing_room.today().topics[0]
+
+    writing_room.say(topic.id, True)
+    assert writing_room.taste().of("subject:ai") > 0
+    writing_room.say(topic.id, None)
+    assert writing_room.taste().of("subject:ai") == 0

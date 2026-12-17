@@ -2,11 +2,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from wink.news.day import biggest, gather, tell
+from wink.news.day import FIRST_PAGE, biggest, gather, tell
+from wink.news.kinds import Sorted
 from wink.news.promotions import is_promotion
 from wink.news.reader import Reader
 from wink.news.sentences import GLANCE_WORDS, glance
 from wink.news.story import Source, Story
+from wink.news.topics import Topic
 
 NOW = datetime(2026, 12, 16, 18, tzinfo=UTC)
 SITES = {"a": "en US", "b": "en US", "c": "en GB", "d": "pt BR", "e": "pt BR", "f": "ja JP"}
@@ -26,7 +28,7 @@ def day(
     *stories: Story,
     interests: dict[str, bool] | None = None,
     reader: Reader = READER,
-    kinds: dict[str, str] | None = None,
+    kinds: dict[str, Sorted] | None = None,
 ):
     topics = biggest(gather(stories, SOURCES, NOW), SOURCES, reader, NOW, kinds or {})
     return tell(topics, SOURCES, reader, interests or {})
@@ -99,8 +101,44 @@ def test_a_law_comes_before_a_beta_that_more_sites_tell():
     plain = day(*stories)
     assert [topic.sources for topic in plain] == [2, 1]
 
-    kinds = {plain[0].id: "small_update", plain[1].id: "law_or_government"}
+    kinds = {
+        plain[0].id: Sorted("small_update", "phones"),
+        plain[1].id: Sorted("law_or_government", "cars"),
+    }
     assert [topic.sources for topic in day(*stories, kinds=kinds)] == [1, 2]
+
+
+def test_what_is_big_for_everyone_is_on_the_first_page_whatever_the_reader_likes():
+    big = [
+        story(site, title)
+        for title in ("Norvia bans phones in schools", "Phones banned in Norvia schools")
+        for site in "abc"
+    ]
+    small = [
+        story("a", title)
+        for title in (
+            "Oakbridge library lends robots",
+            "Harbor cranes work in wind",
+            "Pocketwave radio returns",
+            "Tessel battery charges faster",
+            "Eleven towns share computers",
+            "Ocean floor map reaches halfway",
+            "Sparrows copy train noise",
+            "Violin teacher goes online",
+            "Garden sensors count bees",
+            "Bicycle lights learn to blink",
+        )
+    ]
+    gathered = gather([*big, *small], SOURCES, NOW)
+
+    def only_small(topic: Topic) -> float:
+        return 0.1 if len(topic.stories) > 1 else 5
+
+    order = biggest(gathered, SOURCES, READER, NOW, {}, only_small)
+
+    assert len(order) == len(gathered) == len(small) + 1
+    place = [len(topic.stories) for topic in order].index(len(big))
+    assert 0 < place < FIRST_PAGE
 
 
 def test_a_language_the_reader_does_not_know_is_only_a_source():

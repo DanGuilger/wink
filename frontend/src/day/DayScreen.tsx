@@ -13,6 +13,7 @@ import { text } from "../text/text.ts";
 import { deliver, type Point, rearrange } from "./delivery.ts";
 import { Marked } from "./Marked.tsx";
 import { ModelOffer, StartOffer } from "./Offers.tsx";
+import { TasteSheet } from "./TasteSheet.tsx";
 import { TopicCard } from "./TopicCard.tsx";
 import "./day.css";
 
@@ -38,6 +39,7 @@ export function DayScreen() {
     railing,
   );
   const [smaller, setSmaller] = useState(false);
+  const [asking, setAsking] = useState(false);
   const onCannotDraw = useCallback(() => setCannotDraw(true), []);
   useAttention();
 
@@ -101,6 +103,7 @@ export function DayScreen() {
                 topic={topic}
                 still={still}
                 onSay={(interested) => say(topic.id, interested)}
+                onWhy={() => setAsking(true)}
               />
             ))}
           </section>
@@ -123,6 +126,9 @@ export function DayScreen() {
                 </p>
               )}
               <StartOffer />
+              <button type="button" className="bare" onClick={() => setAsking(true)}>
+                {text("taste.open")}
+              </button>
               {topics.length > TODAY && (
                 <button
                   type="button"
@@ -139,6 +145,7 @@ export function DayScreen() {
           </footer>
         </>
       )}
+      {asking && <TasteSheet onClose={() => setAsking(false)} />}
       {!still && startsHome !== undefined && (
         <Pigeon
           sky={sky}

@@ -151,7 +151,7 @@ def _words(story: Story) -> Vector:
         (in_english(story.title), TITLE_WEIGHT),
         (in_english(story.summary[:300]), 1.0),
     ):
-        shouting = story.language not in WITHOUT_SPACES and _is_shouting(text)
+        shouting = story.language not in WITHOUT_SPACES and is_shouting(text)
         for match in WORD.finditer(text):
             found = match.group()
             if UNSPACED.match(found):  # no telling where a word ends: every pair counts
@@ -169,7 +169,7 @@ def _words(story: Story) -> Vector:
     return words
 
 
-def _is_shouting(text: str) -> bool:
+def is_shouting(text: str) -> bool:
     """A Headline Like This One, where a capital does not mean a name."""
     words = text.split()
     return text.isupper() or sum(word[0].isupper() for word in words) > 0.6 * len(words)
