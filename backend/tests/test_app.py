@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from wink import __version__
+from wink import __version__, startup
 from wink.app import create_app
 
 
@@ -43,3 +43,20 @@ def test_refuses_requests_addressed_to_another_host(tmp_path: Path):
 @pytest.mark.parametrize("page", ["/docs", "/redoc"])
 def test_has_no_page_that_loads_scripts_from_the_internet(tmp_path: Path, page: str):
     assert client(tmp_path).get(page).status_code == 404
+
+
+def test_opens_with_windows_only_if_the_reader_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    turned: list[bool] = []
+    monkeypatch.setattr(startup, "is_possible", lambda: True)
+    monkeypatch.setattr(startup, "is_on", lambda: turned[-1:] == [True])
+    monkeypatch.setattr(startup, "turn", turned.append)
+    api = client(tmp_path)
+
+    assert api.get("/api/start").json() == {"possible": True, "on": False, "asked": False}
+    assert turned == []
+
+    assert api.put("/api/start", json={"on": False}).json()["asked"]
+    assert api.put("/api/start", json={"on": True}).json()["on"]
+    assert turned == [False, True]

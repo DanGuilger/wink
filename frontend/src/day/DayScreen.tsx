@@ -12,6 +12,7 @@ import { ago } from "../text/ago.ts";
 import { text } from "../text/text.ts";
 import { deliver, type Point, rearrange } from "./delivery.ts";
 import { Marked } from "./Marked.tsx";
+import { StartOffer } from "./Offers.tsx";
 import { TopicCard } from "./TopicCard.tsx";
 import "./day.css";
 
@@ -121,6 +122,7 @@ export function DayScreen() {
                   })}
                 </p>
               )}
+              <StartOffer />
               {topics.length > TODAY && (
                 <button
                   type="button"

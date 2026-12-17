@@ -51,6 +51,8 @@ jobs:
           curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused \
             http://127.0.0.1:4610/api/status
           taskkill //F //IM Wink.exe
+          "$home/Wink.exe" --next-to-clock & # nothing to see, and the uninstaller finds it
+          sleep 10
           "$home/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES
           for _ in $(seq 20); do test -e "$home/Wink.exe" || exit 0; sleep 1; done
           exit 1

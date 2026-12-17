@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS source (
 CREATE TABLE IF NOT EXISTS writing (
     topic TEXT PRIMARY KEY, sites INTEGER NOT NULL, written TEXT NOT NULL, text TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS choice (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS interest (
     link TEXT PRIMARY KEY, interested INTEGER NOT NULL, said TEXT NOT NULL
 );
@@ -140,6 +141,16 @@ class Store:
                         "INSERT OR REPLACE INTO interest VALUES (?, ?, ?)",
                         (link, interested, now),
                     )
+
+    def choice(self, name: str) -> str | None:
+        """What the reader decided about Wink itself, or what they were already told."""
+        for (value,) in self._all("SELECT value FROM choice WHERE name = ?", (name,)):
+            return value
+        return None
+
+    def choose(self, name: str, value: str) -> None:
+        with self._lock, self._base as base:
+            base.execute("INSERT OR REPLACE INTO choice VALUES (?, ?)", (name, value))
 
     def writings(self) -> dict[str, tuple[int, str]]:
         """What Wink already told, by topic: how many sites there were, and the text."""

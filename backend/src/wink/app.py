@@ -10,13 +10,14 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
-from wink import __version__
+from wink import __version__, startup
 from wink.news.newsroom import Day, Newsroom
 from wink.news.store import Store
 
 PACKED = Path(__file__).with_name("interface")  # inside Wink.exe
 BUILT = Path(__file__).resolve().parents[3] / "frontend" / "dist"  # in the repository
 INTERFACE = PACKED if PACKED.is_dir() else BUILT
+STARTS = "starts with the computer"
 LOCAL_HOSTS = ["localhost", "127.0.0.1"]
 
 
@@ -28,7 +29,26 @@ class Interest(BaseModel):
     interested: bool | None
 
 
-def create_app(interface: Path = INTERFACE, newsroom: Newsroom | None = None) -> FastAPI:
+class Start(BaseModel):
+    """Whether Wink opens with the computer."""
+
+    possible: bool
+    on: bool
+    asked: bool  # whether the reader already answered
+
+
+class StartChoice(BaseModel):
+    on: bool
+
+
+def create_app(
+    interface: Path = INTERFACE,
+    newsroom: Newsroom | None = None,
+    store: Store | None = None,
+) -> FastAPI:
+    store = store or Store(":memory:")
+    newsroom_ = newsroom or Newsroom(store)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         work = asyncio.create_task(newsroom.work()) if newsroom else None
@@ -42,13 +62,13 @@ def create_app(interface: Path = INTERFACE, newsroom: Newsroom | None = None) ->
     )
     # A website cannot reach Wink by pointing its own domain at this machine.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
-    app.include_router(_api(newsroom or Newsroom(Store(":memory:"))))
+    app.include_router(_api(newsroom_, store))
     if interface.is_dir():
         app.mount("/", StaticFiles(directory=interface, html=True))
     return app
 
 
-def _api(newsroom: Newsroom) -> APIRouter:
+def _api(newsroom: Newsroom, store: Store) -> APIRouter:
     api = APIRouter(prefix="/api")
 
     @api.get("/status", operation_id="getStatus")
@@ -71,5 +91,19 @@ def _api(newsroom: Newsroom) -> APIRouter:
         """Remembers whether a topic interests the reader."""
         if not newsroom.say(topic, interest.interested):
             raise HTTPException(404, "There is no such topic today")
+
+    @api.get("/start", operation_id="getStart")
+    def start() -> Start:  # pyright: ignore[reportUnusedFunction]
+        """Whether Wink opens with the computer, and whether it may offer to."""
+        asked = startup.is_on() or store.choice(STARTS) is not None
+        return Start(possible=startup.is_possible(), on=startup.is_on(), asked=asked)
+
+    @api.put("/start", operation_id="chooseStart")
+    def choose(choice: StartChoice) -> Start:  # pyright: ignore[reportUnusedFunction]
+        """The reader's answer. Wink never turns this on by itself."""
+        if startup.is_possible():
+            startup.turn(choice.on)
+        store.choose(STARTS, "yes" if choice.on else "no")
+        return start()
 
     return api

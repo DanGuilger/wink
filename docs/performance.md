@@ -58,7 +58,12 @@ passes 20 seconds, Wink goes on with the lighter model. On the modest profile a 
 takes about half a minute, so Wink comes back with the words of the sites and replaces
 them as it writes.
 
+Opening the window again from next to the clock takes 0.8 s.
+
 ## Memory
+
+Next to the clock Wink takes about 170 MB and no graphics card: the page is let go when the
+window closes, and made again when it opens.
 
 About 620 MB with the window open, 2026-12-16, GPU profile. Windows counts the
 parts the processes share more than once, so the real figure is lower. Most of
