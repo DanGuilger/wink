@@ -84,6 +84,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model
+         * @description What is missing for Wink to write in its own words.
+         */
+        get: operations["getModel"];
+        put?: never;
+        /**
+         * Bring
+         * @description Gets what is missing. Only when the reader asks.
+         */
+        post: operations["bringModel"];
+        /**
+         * Stop
+         * @description Gives up getting it. What already came is used next time.
+         */
+        delete: operations["stopModel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/start": {
         parameters: {
             query?: never;
@@ -154,6 +182,35 @@ export interface components {
         Interest: {
             /** Interested */
             interested: boolean | null;
+        };
+        /**
+         * ModelSetup
+         * @description What is missing to write, and how far Wink is in getting it.
+         */
+        ModelSetup: {
+            /**
+             * Missing
+             * @enum {string}
+             */
+            missing: "nothing" | "model" | "everything";
+            /** Possible */
+            possible: boolean;
+            /** Gigabytes */
+            gigabytes: number;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "idle" | "runtime" | "installing" | "model" | "done";
+            /** Got */
+            got: number;
+            /** Of */
+            of: number;
+            /**
+             * Problem
+             * @enum {string}
+             */
+            problem: "" | "room" | "connection" | "signature" | "runtime";
         };
         /**
          * Start
@@ -341,6 +398,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    getModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSetup"];
+                };
+            };
+        };
+    };
+    bringModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    stopModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

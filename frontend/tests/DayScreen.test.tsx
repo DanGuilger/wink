@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { Start } from "../src/api/useAsked.ts";
+import type { ModelSetup, Start } from "../src/api/useAsked.ts";
 import type { Day, Topic } from "../src/api/useDay.ts";
 import { DayScreen } from "../src/day/DayScreen.tsx";
 
@@ -42,12 +42,22 @@ const back = (...topics: Topic[]): Day => ({
 });
 
 let answer: Day | undefined;
+let setup: ModelSetup;
 let start: Start;
 let said: [url: string, body: unknown][];
 
 beforeEach(() => {
   said = [];
   start = { possible: false, on: false, asked: false };
+  setup = {
+    missing: "everything",
+    possible: true,
+    gigabytes: 6.8,
+    step: "idle",
+    got: 0,
+    of: 0,
+    problem: "",
+  };
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({
     matches: true, // reduced motion: the scene is a picture, and needs no graphics
@@ -63,6 +73,10 @@ beforeEach(() => {
       return new Response(null, { status: 204 });
     }
     const about = new URL(request.url).pathname;
+    if (about === "/api/model") {
+      if (request.method !== "GET") said.push([about, request.method]);
+      return Response.json(setup);
+    }
     return Response.json(about === "/api/start" ? start : answer);
   });
 });
@@ -95,7 +109,7 @@ test("without a model, the day is in the words of the sites, and it says so", as
 
   const summary = screen.getByRole("region", { name: "Technology today" });
   expect(summary).toHaveTextContent("What happened with a.What happened with b.");
-  expect(summary).toHaveTextContent("no local model");
+  expect(summary).toHaveTextContent("nothing on this computer for me to write with");
 });
 
 test("counts the sites while it is out, and shows the news when it is back", async () => {
@@ -271,6 +285,38 @@ test("says when the engine is not answering, and recovers on its own", async () 
 
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByRole("article")).toBeVisible();
+});
+
+const inItsOwnWords = () => {
+  const bare = { text: [] };
+  return { ...back(topic("a", 2, bare), topic("b", 1, bare)), summary: [] };
+};
+
+test("without a model, it offers to get one, and says how far it is", async () => {
+  await open(inItsOwnWords());
+  expect(screen.getByText(/6.8 GB, only once/)).toBeVisible();
+
+  setup = { ...setup, step: "model", got: 1.15, of: 4.6 };
+  fireEvent.click(screen.getByRole("button", { name: "Get it" }));
+  await pass(1000);
+
+  expect(said).toContainEqual(["/api/model", "POST"]);
+  expect(screen.getByText(/1.1 of 4.6 GB|1.2 of 4.6 GB/)).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+
+  setup = { ...setup, step: "idle", problem: "connection" };
+  await pass(1000);
+
+  expect(screen.getByText(/connection failed/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("where it cannot get the model by itself, it says where to go", async () => {
+  setup = { ...setup, possible: false };
+  await open(inItsOwnWords());
+
+  expect(screen.getByRole("link", { name: "ollama.com" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Get it" })).toBeNull();
 });
 
 test("offers to open with Windows only until there is an answer", async () => {

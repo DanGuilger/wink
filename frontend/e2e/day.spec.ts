@@ -154,12 +154,22 @@ test("shows its first words quickly on a slow processor", async ({ page }) => {
 
 inEveryWindow("the day", open);
 
-/** A computer where Wink could open with Windows. */
+/** A computer with nothing to write with, where Wink could open with Windows. */
 async function openWithOffers(page: Page): Promise<void> {
+  const setup = { missing: "everything", possible: true, gigabytes: 6.8, problem: "" };
+  await page.route("**/api/model", (route) =>
+    route.fulfill({ json: { ...setup, step: "model", got: 1.2, of: 4.6 } }),
+  );
   await page.route("**/api/start", (route) =>
     route.fulfill({ json: { possible: true, on: false, asked: false } }),
   );
+  await page.route("**/api/day", async (route) => {
+    const day = await (await route.fetch()).json();
+    const topics = day.topics.map((topic: object) => ({ ...topic, text: [], pending: false }));
+    await route.fulfill({ json: { ...day, summary: [], topics, told: 0, to_tell: 0 } });
+  });
   await open(page);
+  await expect(page.getByRole("progressbar")).toBeVisible();
   await expect(page.getByRole("button", { name: "Open with Windows" })).toBeVisible();
 }
 

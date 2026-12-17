@@ -17,6 +17,7 @@ import uvicorn
 from wink import quiet, single, startup, window
 from wink.app import INTERFACE, create_app
 from wink.news.model import ADDRESS, find
+from wink.news.model_setup import Setup
 from wink.news.newsroom import Newsroom, sources_in
 from wink.news.store import Store
 from wink.news.story import Source
@@ -80,7 +81,7 @@ def engine(
         # Whoever is looking at Wink wants the news now.
         is_a_bad_moment=lambda: not window.is_open() and quiet.is_a_bad_moment(),
     )
-    app = create_app(newsroom=newsroom, store=store)
+    app = create_app(newsroom=newsroom, store=store, setup=Setup(newsroom.fly, model))
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning", log_config=None))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
     thread.start()

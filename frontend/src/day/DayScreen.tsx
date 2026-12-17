@@ -12,7 +12,7 @@ import { ago } from "../text/ago.ts";
 import { text } from "../text/text.ts";
 import { deliver, type Point, rearrange } from "./delivery.ts";
 import { Marked } from "./Marked.tsx";
-import { StartOffer } from "./Offers.tsx";
+import { ModelOffer, StartOffer } from "./Offers.tsx";
 import { TopicCard } from "./TopicCard.tsx";
 import "./day.css";
 
@@ -187,13 +187,12 @@ function Summary({ day, shown, onSendOut }: SummaryProps) {
           </p>
         ))}
       </div>
-      {borrowed && (
+      {borrowed && day.told < day.to_tell && (
         <p className="summary-note">
-          {day.told < day.to_tell
-            ? text("day.stillTelling", { told: day.told, topics: day.to_tell })
-            : text("day.noModel")}
+          {text("day.stillTelling", { told: day.told, topics: day.to_tell })}
         </p>
       )}
+      {borrowed && day.told >= day.to_tell && <ModelOffer />}
       <div className="summary-foot">
         <p role="status">{progress(day, shown)}</p>
         <button

@@ -35,9 +35,9 @@ pnpm install
 pnpm start
 ```
 
-Wink writes with a local model through [Ollama](https://ollama.com/): run
-`ollama pull gemma4:e2b` once, or `ollama pull gemma4:e4b` if you have a graphics card
-with 8 GB or more. Without a model, Wink shows the day in the words of the sites.
+Wink writes with a local model through [Ollama](https://ollama.com/). If there is none,
+it shows the day in the words of the sites and offers to get one, about 7 GB. By hand it is
+`ollama pull gemma4:e2b`, or `gemma4:e4b` with a graphics card of 8 GB or more.
 
 On Windows, closing the window leaves Wink next to the clock, so the day is ready when you
 open it. *Leave*, in its menu there, closes it for real.

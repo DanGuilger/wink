@@ -12,7 +12,7 @@ export const en = {
   "day.stillTelling":
     "For now, in the words of the sites. Mine are on the way: {told} of {topics} topics.",
   "day.noModel":
-    "There is no local model on this computer, so these are the words of the sites.",
+    "There is nothing on this computer for me to write with, so these are the words of the sites.",
   "day.nothing.title": "Nothing worth the flight today.",
   "day.nothing": "Good news, really. I will look again in half an hour.",
   "day.lost.title": "I could not land anywhere.",
@@ -41,6 +41,22 @@ export const en = {
   "topic.sources": "Where this comes from",
   "topic.says": "{source}:",
   "topic.moreSites": "And {count} more: {names}.",
+
+  "model.offer": "I can get what is missing: {size} GB, only once. It is free.",
+  "model.get": "Get it",
+  "model.again": "Try again",
+  "model.stop": "Stop",
+  "model.progress": "How much is here",
+  "model.runtime": "Getting Ollama, which runs the model: {got} of {of} GB.",
+  "model.installing": "Putting Ollama in its place.",
+  "model.model": "Getting the model that writes: {got} of {of} GB.",
+  "model.done": "All here. I am writing the day in my own words.",
+  "model.byHand": "Install Ollama, and I get the rest:",
+  "model.problem.room": "There is not enough room on the disk for it.",
+  "model.problem.connection": "The connection failed. What already came is kept.",
+  "model.problem.signature":
+    "What came was not signed by the makers of Ollama, so I threw it away.",
+  "model.problem.runtime": "Ollama did not open. It may need this computer to restart.",
 
   "start.offer":
     "I can open with Windows, next to the clock, and have this ready before you ask.",
