@@ -11,6 +11,8 @@ from pathlib import Path
 STUDIO = Path(__file__).resolve().parent
 OUT = STUDIO / "out"
 ASSETS = STUDIO.parent / "docs" / "brand" / "assets"
+INSTALLER = STUDIO.parent / "backend" / "installer"
+ICON = STUDIO.parent / "backend" / "src" / "wink" / "wink.ico"
 ROOFTOP = STUDIO.parent / "frontend" / "src" / "scene" / "rooftop"
 
 # The sky is empty in the last frames and in the first ones, so one fades into the other
@@ -38,6 +40,14 @@ def key_art() -> None:
     ffmpeg(*source, "-vf", "scale=1280:720,crop=1280:640:0:50", ASSETS / "social.png")
 
 
+def installer() -> None:
+    """Twice the size they are shown at, for screens with small pixels."""
+    tall = "crop=ih*0.36:ih*0.6895:iw*0.53:ih*0.07,scale=328:628"
+    ffmpeg("-i", ASSETS / "key-art.jpg", "-vf", tall, INSTALLER / "welcome.png")
+    symbol = "scale=116:116:flags=lanczos"
+    ffmpeg("-i", ICON, "-vf", symbol, "-frames:v", "1", INSTALLER / "symbol.png")
+
+
 def skins() -> None:
     crop = "crop=ih*0.82:ih*0.82:iw*0.34:ih*0.17,scale=480:-2"
     (ASSETS / "skins").mkdir(exist_ok=True)
@@ -58,5 +68,6 @@ def rooftop() -> None:
 if __name__ == "__main__":
     film()
     key_art()
+    installer()
     skins()
     rooftop()

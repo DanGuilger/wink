@@ -63,10 +63,10 @@ Know what happened today, before any model.
 - [x] The pigeon as a character: it goes out for the news, brings the pages, looks
   where you look and answers what you say.
 - [x] Wink says when a site stopped answering days ago.
-- [ ] The first Windows installer around `Wink.exe`, with a shortcut in the Start
+- [x] The first Windows installer around `Wink.exe`, with a shortcut in the Start
   menu. It brings Edge's engine to the few computers without it.
-- [ ] release-please, postponed from block 0 because `0.1` is the first version
-  there is to release.
+- [ ] `0.1` released by release-please, which is set up and waits for this block to reach
+  `main`.
 - **Done when:** you install Wink, open it from the Start menu and see the
   technology topics of the day, each with the sites that tell it.
 

@@ -1,0 +1,16 @@
+name: Make the installer
+description: Packs Wink and makes its Windows installer in dist/
+runs:
+  using: composite
+  steps:
+    - name: Get Inno Setup
+      shell: bash
+      env:
+        ADDRESS: https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe
+        SHA256: 9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732
+      run: |
+        curl --silent --show-error --fail --location --retry 5 --output "$RUNNER_TEMP/inno.exe" "$ADDRESS"
+        echo "$SHA256 *$RUNNER_TEMP/inno.exe" | sha256sum --check
+        "$RUNNER_TEMP/inno.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART //CURRENTUSER
+    - run: pnpm installer
+      shell: bash
