@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/DanGuilger/wink/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* **day:** tell each thing once in the summary ([59c9ecd](https://github.com/DanGuilger/wink/commit/59c9ecda3c3c2f8002960c0918d7364e65b107d0))
+* **news:** check every sentence before showing it ([6126aeb](https://github.com/DanGuilger/wink/commit/6126aebd8a24081d6faff1e26205165d81f3ca05))
+* **news:** check sentences only where checking helps ([beb3ec0](https://github.com/DanGuilger/wink/commit/beb3ec0a535481d543dc9276dc3a1b0ac647bb5b))
+* **news:** fold a story told twice into one page ([0fff2ef](https://github.com/DanGuilger/wink/commit/0fff2ef6a379f92a74f92d122e8730ad433e5e1e))
+* **news:** offer to get the model that writes ([78b8863](https://github.com/DanGuilger/wink/commit/78b8863825f1ca847ad927f60512d96764229a19))
+* **news:** put what changes something for people first ([e2d7749](https://github.com/DanGuilger/wink/commit/e2d77491821a8057a73b32d8686b4b090efe5aaa))
+* **window:** stay next to the clock and keep the day ready ([045c321](https://github.com/DanGuilger/wink/commit/045c3217dadaefdc4f634388abadf88a24ffd594))
+
+
+### Bug Fixes
+
+* **news:** check the signature wherever Wink was opened from ([4ad6e00](https://github.com/DanGuilger/wink/commit/4ad6e0004ef9b90e4ac2a06e72a89858b696d77b))
+* **news:** read large numbers as France writes them ([f36fa9d](https://github.com/DanGuilger/wink/commit/f36fa9d0b67e3829b565a7a091eaaa63823c355d))
+
 ## 0.1.0 (2026-12-17)
 
 
