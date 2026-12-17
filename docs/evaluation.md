@@ -5,7 +5,7 @@ Two numbers, measured on real news. Anyone can repeat them with `pnpm evaluate`.
 | 2026-12-17 | gemma4:e4b | gemma4:e2b |
 |---|---|---|
 | What mattered that is in the summary, on two days | 88% and 83% | 79% and 83% |
-| Sentences that are in their sources | 97.8% | 96.9% |
+| Sentences that are in their sources | 97.5 to 98.0% | 96.9 to 97.2% |
 
 ## Does it choose well?
 
@@ -55,6 +55,8 @@ wrong.
 
 ## What was tried and left out
 
+- **Asking for amounts in digits.** "One point nine one billion euros" reads badly, but with
+  that line in the instructions gemma4:e4b fell to 95.4% and gemma4:e2b to 96.2%.
 - **Asking a model whether two topics are the same news.** It joined chips for China with a
   phone from Xiaomi. Comparing the texts once they are all in English found the repeated
   ones and nothing else. In the summary, two texts of the same news share 28% or more, and
@@ -69,6 +71,8 @@ wrong.
 
 ## What to keep in mind
 
+- The models never write the same twice. The ranges are of two or three runs of some 300
+  sentences, so a difference under one point means nothing.
 - The days were marked by an AI, with the same idea of what matters that the rule has.
   People would mark other events, and their marks are worth more.
 - Two days are few, and the two are next to each other.

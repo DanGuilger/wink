@@ -43,8 +43,8 @@ What a reader waits for, from opening `Wink.exe`:
 |---|---|
 | The window, the first time and after | 2.5 s and 1.2 to 1.9 s |
 | The day, when Wink was opened before | with the window |
-| The day, the very first time | 16 to 23 s |
-| All 8 pages, the very first time | about 40 s |
+| The day, the very first time | 16 to 23 s, or 32 s when the model is not in memory yet |
+| All 8 pages, the very first time | 40 to 46 s |
 
 It used to take 44 seconds. A third of that went into testing how fast the largest model
 was, on every trip, and the rest into writing all the pages before showing the first. Now
