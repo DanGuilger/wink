@@ -56,8 +56,9 @@ wrong.
 ## What was tried and left out
 
 - **Asking a model whether two topics are the same news.** It joined chips for China with a
-  phone from Xiaomi. Comparing the pages once they are all in English found the repeated
-  ones and nothing else.
+  phone from Xiaomi. Comparing the texts once they are all in English found the repeated
+  ones and nothing else. In the summary, two texts of the same news share 28% or more, and
+  those of different news 14% at most. These came from three days, so the limits may move.
 
 ## What still goes wrong
 
