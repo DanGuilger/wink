@@ -240,7 +240,8 @@ function useDelivery(
   const carrying = useRef<Set<string>>(undefined);
   // Whoever sends it out sees it go, even if the sites answer before it is in the air.
   const [sent, setSent] = useState(false);
-  const home = day?.wink === "back" && !sent;
+  // A pigeon that stops being drawn halfway never says that it is gone.
+  const home = day?.wink === "back" && (still || !sent);
   const leave = useCallback(() => setSent(!still), [still]);
 
   /** Changes what is on screen. Pages that were not there fly in from the pigeon. */

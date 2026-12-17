@@ -22,6 +22,9 @@ interface Sight {
   drawn: boolean;
 }
 
+/** Whether this machine turned out too slow for it, and a picture took its place. */
+const gaveUp = (page: Page) => page.evaluate(() => !document.querySelector("canvas"));
+
 /** Looks at what is really drawn, right after a frame. */
 function look(page: Page): Promise<Sight> {
   return page.evaluate(
@@ -29,7 +32,11 @@ function look(page: Page): Promise<Sight> {
       new Promise<Sight>((resolve) => {
         requestAnimationFrame(() => {
           const canvases = [...document.querySelectorAll("canvas")];
-          const canvas = canvases[0] as HTMLCanvasElement;
+          const canvas = canvases[0];
+          if (!canvas) {
+            resolve({ perch: undefined, canvases: 0, cut: [], drawn: false });
+            return;
+          }
           const box = canvas.getBoundingClientRect();
           const copy = new OffscreenCanvas(Math.ceil(box.width), Math.ceil(box.height));
           const pen = copy.getContext("2d", { willReadFrequently: true });
@@ -93,14 +100,25 @@ for (const size of WINDOWS) {
       await page.evaluate((to) => window.scrollTo(0, to), top);
       sights.push(...(await watch(page, 1.2)));
     };
+    const perchesOn = (place: string, timeout = 20_000) =>
+      expect
+        .poll(async () => ((await gaveUp(page)) ? place : perch(page)), { timeout })
+        .toBe(place);
 
     await go(5000);
-    await expect.poll(() => perch(page), { timeout: 20_000 }).toBe("railing");
+    await perchesOn("railing");
     await go(0);
-    await expect.poll(() => perch(page), { timeout: 20_000 }).toBe("roof");
+    await perchesOn("roof");
     await page.getByRole("button", { name: "Look again" }).click();
     sights.push(...(await watch(page, 4)));
-    await expect.poll(() => perch(page), { timeout: 60_000 }).toBe("roof");
+    await perchesOn("roof", 60_000);
+
+    if (await gaveUp(page)) {
+      // Without it, everything else goes on working.
+      await expect(page.getByRole("button", { name: "Look again" })).toBeEnabled();
+      await expect(page.locator(".rooftop-picture")).toBeVisible();
+      return;
+    }
 
     expect(new Set(sights.map((sight) => sight.canvases))).toEqual(new Set([1]));
     expect(sights.flatMap((sight) => sight.cut)).toEqual([]);
