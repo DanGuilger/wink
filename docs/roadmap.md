@@ -65,8 +65,8 @@ Know what happened today, before any model.
 - [x] Wink says when a site stopped answering days ago.
 - [x] The first Windows installer around `Wink.exe`, with a shortcut in the Start
   menu. It brings Edge's engine to the few computers without it.
-- [ ] `0.1` released by release-please, which is set up and waits for this block to reach
-  `main`.
+- [x] Versions by release-please. They are marked as test versions until the name is
+  settled (see *Later*).
 - **Done when:** you install Wink, open it from the Start menu and see the
   technology topics of the day, each with the sites that tell it.
 
