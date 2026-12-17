@@ -7,7 +7,7 @@ export type Topic = components["schemas"]["TopicOfTheDay"];
 
 const WHILE_WAKING_MS = 150;
 const WHILE_BUSY_MS = 700;
-const WHILE_BACK_MS = 30_000;
+const WHILE_BACK_MS = 4000; // shorter than a trip, so the pigeon is seen leaving
 const RETRY_MS = 5000;
 
 interface Newsroom {

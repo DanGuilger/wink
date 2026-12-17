@@ -4,11 +4,19 @@ import type { Day } from "../src/api/useDay.ts";
 import { DayScreen } from "../src/day/DayScreen.tsx";
 
 let giveUp: () => void;
+let home: boolean;
+let onMoment: (moment: string) => void;
 
 vi.mock("../src/pigeon/Pigeon.tsx", () => ({
   useReducedMotion: () => false,
-  Pigeon: ({ onCannotDraw }: { onCannotDraw: () => void }) => {
-    giveUp = onCannotDraw;
+  Pigeon: (pigeon: {
+    home: boolean;
+    onCannotDraw: () => void;
+    onMoment: (moment: string) => void;
+  }) => {
+    giveUp = pigeon.onCannotDraw;
+    home = pigeon.home;
+    onMoment = pigeon.onMoment;
     return null;
   },
 }));
@@ -51,6 +59,7 @@ beforeEach(() => {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
+  Element.prototype.animate = () => new EventTarget() as Animation;
   vi.stubGlobal("fetch", async () => Response.json(answer));
 });
 
@@ -71,4 +80,21 @@ test("a pigeon that gives up in the middle of a trip does not take the news with
     "aria-disabled",
     "false",
   );
+});
+
+test("a trip too quick to be seen still brings its news", async () => {
+  answer = day("Before");
+  render(<DayScreen />);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(home).toBe(true);
+
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  answer = day("After");
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(home).toBe(false);
+
+  act(() => onMoment("gone"));
+  expect(home).toBe(true);
+  act(() => onMoment("delivers"));
+  expect(screen.getByRole("heading", { name: "After" })).toBeVisible();
 });
