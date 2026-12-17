@@ -1,0 +1,27 @@
+# Wink gets Ollama and the model by itself, on a computer that has neither. It downloads
+# almost 7 GB, so it only runs when that part changes.
+name: Model setup
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - backend/src/wink/news/model_setup.py
+      - .github/workflows/model-setup.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Gets a model by itself
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --project backend --locked
+      - name: Ask for it, and wait until it is there
+        run: uv run --project backend python backend/tools/get_model.py

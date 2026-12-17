@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
 from wink import __version__, startup
+from wink.news.model_setup import ModelSetup, Setup
 from wink.news.newsroom import Day, Newsroom
 from wink.news.store import Store
 
@@ -45,6 +46,7 @@ def create_app(
     interface: Path = INTERFACE,
     newsroom: Newsroom | None = None,
     store: Store | None = None,
+    setup: Setup | None = None,
 ) -> FastAPI:
     store = store or Store(":memory:")
     newsroom_ = newsroom or Newsroom(store)
@@ -62,13 +64,13 @@ def create_app(
     )
     # A website cannot reach Wink by pointing its own domain at this machine.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
-    app.include_router(_api(newsroom_, store))
+    app.include_router(_api(newsroom_, store, setup or Setup(newsroom_.fly)))
     if interface.is_dir():
         app.mount("/", StaticFiles(directory=interface, html=True))
     return app
 
 
-def _api(newsroom: Newsroom, store: Store) -> APIRouter:
+def _api(newsroom: Newsroom, store: Store, setup: Setup) -> APIRouter:
     api = APIRouter(prefix="/api")
 
     @api.get("/status", operation_id="getStatus")
@@ -91,6 +93,21 @@ def _api(newsroom: Newsroom, store: Store) -> APIRouter:
         """Remembers whether a topic interests the reader."""
         if not newsroom.say(topic, interest.interested):
             raise HTTPException(404, "There is no such topic today")
+
+    @api.get("/model", operation_id="getModel")
+    async def model() -> ModelSetup:  # pyright: ignore[reportUnusedFunction]
+        """What is missing for Wink to write in its own words."""
+        return await setup.look()
+
+    @api.post("/model", operation_id="bringModel", status_code=202)
+    async def bring() -> None:  # pyright: ignore[reportUnusedFunction]
+        """Gets what is missing. Only when the reader asks."""
+        setup.start()
+
+    @api.delete("/model", operation_id="stopModel", status_code=204)
+    async def stop() -> None:  # pyright: ignore[reportUnusedFunction]
+        """Gives up getting it. What already came is used next time."""
+        setup.stop()
 
     @api.get("/start", operation_id="getStart")
     def start() -> Start:  # pyright: ignore[reportUnusedFunction]

@@ -76,6 +76,8 @@ The day is there before you open it, and its quality has a number.
   and waits while you are on battery or something fills the screen. It starts with Windows
   if you say so. Brought forward from block 9, because waiting for the day was the first
   thing that bothered.
+- [x] Where there is nothing to write with, Wink offers to get it: Ollama and the model.
+  Not planned at first, but without it an installed Wink could only repeat the sites.
 - [ ] A golden set: days of real news with the topics that mattered.
 - [ ] Days in several languages too: translating is one more way to be wrong.
 - [ ] Two scores: how well the topics are chosen, and how many sentences of a summary

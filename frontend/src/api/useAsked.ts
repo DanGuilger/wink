@@ -1,10 +1,47 @@
 import createClient from "openapi-fetch";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { components, paths } from "./schema.ts";
 
+export type ModelSetup = components["schemas"]["ModelSetup"];
 export type Start = components["schemas"]["Start"];
 
+const PROGRESS_MS = 700;
+
 const client = () => createClient<paths>({ baseUrl: window.location.origin });
+
+/** What is missing to write, asked only while nobody writes. */
+export function useModelSetup(wanted: boolean) {
+  const [api] = useState(client);
+  const [setup, setSetup] = useState<ModelSetup>();
+  const [asked, setAsked] = useState(0);
+  const busy = setup !== undefined && setup.step !== "idle";
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asks again after each answer
+  useEffect(() => {
+    if (!wanted) return;
+    let stopped = false;
+    const look = async () => {
+      const { data } = await api.GET("/api/model").catch(() => ({ data: undefined }));
+      if (!stopped && data) setSetup(data);
+    };
+    look();
+    const again = busy ? setInterval(look, PROGRESS_MS) : undefined;
+    return () => {
+      stopped = true;
+      clearInterval(again);
+    };
+  }, [api, wanted, busy, asked]);
+
+  const tell = useCallback(async (answer: Promise<unknown>) => {
+    await answer.catch(() => undefined);
+    setAsked((times) => times + 1);
+  }, []);
+  return {
+    setup,
+    bring: () => tell(api.POST("/api/model")),
+    stop: () => tell(api.DELETE("/api/model")),
+  };
+}
 
 /** Whether Wink opens with the computer. Undefined until it is known. */
 export function useStart() {
