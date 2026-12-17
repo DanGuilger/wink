@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/DanGuilger/wink/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **news:** learn what interests the reader from their answers ([063ff48](https://github.com/DanGuilger/wink/commit/063ff4893eae2902d4efa79632c251924b23ba71))
+
+
+### Bug Fixes
+
+* **news:** tell again what an older version told ([f4d3752](https://github.com/DanGuilger/wink/commit/f4d37527bd5068796bf6779b9bb504b87a1e6902))
+
 ## [0.2.0](https://github.com/DanGuilger/wink/compare/v0.1.0...v0.2.0) (2026-12-17)
 
 

@@ -1,6 +1,6 @@
 [project]
 name = "wink"
-version = "0.2.0"
+version = "0.3.0"
 description = "A local, private news dashboard, delivered by a carrier pigeon"
 license = "MIT"
 requires-python = ">=3.13"
