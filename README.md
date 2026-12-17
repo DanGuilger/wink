@@ -19,7 +19,7 @@ model.
 
 > [!NOTE]
 > Wink is being built in the open. It already tells you what happened in technology
-> today, in its own words, from 67 sites. Asking it questions and more themes come
+> today, in its own words, from 161 sites in 30 countries. Asking it questions and more themes come
 > next. Follow the [roadmap](docs/roadmap.md).
 
 ## Try it
@@ -89,9 +89,9 @@ A new skin is one image and four values.
 |---|---|---|
 | Foundation | Decisions, identity, a program that opens | Done |
 | `0.1` | What happened in technology, told by Wink, and a Windows installer | **Now** |
-| `0.2` – `0.5` | Faithfulness you can measure, learning from you, answering questions | |
+| `0.2` – `0.5` | Always ready next to the clock, faithfulness you can measure, learning from you, answering questions | |
 | `0.6` – `0.8` | Games, pop culture, finance, the welcome journey | |
-| `0.9` – `1.0` | Background updates, Portuguese, a finished installer | |
+| `0.9` – `1.0` | A page with the best of every theme, the app in Portuguese, automatic updates | |
 
 ## Look inside
 

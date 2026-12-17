@@ -9,10 +9,10 @@ from wink.news import model
 from wink.news.articles import words_of
 from wink.news.model import Model, NoAnswer
 from wink.news.story import Story
-from wink.news.writer import SHORTEST, invented, tell_day, tell_topic
+from wink.news.writer import SHORTEST, Account, invented, tell_day, tell_topic
 
 SOURCES = [
-    (
+    Account(
         "The Wire",
         "Lumen promises updates",
         "Lumen, led by Ana Reyes, will update its phones for seven years. It costs $1,200"
@@ -102,8 +102,79 @@ def test_a_brief_true_text_is_better_than_none():
     assert writing.text[0] == "Lumen did it."
 
 
+def test_numbers_and_countries_survive_translation():
+    material = "Alemania pagará 8,5 millones a 1.200 escuelas."
+
+    assert invented("It pays Germany 8.5 million for 1,200 schools.", material) == []
+    assert invented("It pays Germany 85 thousand.", material) == ["85"]
+
+
+@pytest.mark.parametrize(
+    ("told", "strange"),
+    [
+        ("It is worth $8.5 billion.", []),
+        ("It kept 6,793,067 photos, about 6.79 million.", []),
+        ("It reaches 350,000 homes.", []),
+        ("It is worth $85 billion.", []),  # 85 is there, and the unit is beyond this check
+        ("It reaches 450,000 homes.", ["450,000"]),
+    ],
+)
+def test_reads_numbers_as_east_asia_counts(told: str, strange: list[str]):
+    assert invented(told, "85億ドル、写真679万3067件、35万世帯") == strange
+
+
+def test_a_translated_name_is_not_made_up():
+    brazilian = [Account("Jornal", "Muda o Imposto de Renda", "Lumen e Ana Reyes.", "pt")]
+    said = telling(
+        title="Income Tax changes",
+        happened="Lumen and the Income Tax.",
+        context="Ana Reyes leads Lumen.",
+        ahead="It changes.",
+    )
+
+    writing = asyncio.run(tell_topic(answering(said), brazilian, frozenset({"income"})))
+    assert writing.title == "Income Tax changes"
+
+    with pytest.raises(NoAnswer):  # an English source would have said it
+        english = [brazilian[0]._replace(language="en")]
+        asyncio.run(tell_topic(answering(said), english, frozenset({"income"})))
+
+
+def test_knows_the_big_names_in_other_alphabets():
+    assert invented("The plan of Microsoft and TSMC.", "微軟與台積電的計畫") == []
+    assert invented("The plan of Microsoft and Apple.", "微軟與台積電的計畫") == ["Apple"]
+
+
+def test_a_language_without_spaces_is_cut_short_too():
+    asked: list[str] = []
+
+    class Listening(Model):
+        async def fill(self, system: str, request: str, *_: Any, **__: Any) -> dict[str, Any]:
+            asked.append(request)
+            return telling()
+
+    endless = Account("新聞", "長い記事", "長い記事です。" * 2000 + SOURCES[0].text, "ja")
+    with pytest.raises(NoAnswer):
+        asyncio.run(tell_topic(Listening("fake"), [endless]))
+
+    assert len(asked[0]) < 3000
+
+
+def test_names_keep_their_capitals():
+    sources = [Account("Post", "Apple and Micron", "So iOS and Micron met Apple in Spain.")]
+    said = telling(
+        title="iOS brings apple and micron to spain", happened="Yes.", context="Q.", ahead="Q."
+    )
+
+    writing = asyncio.run(tell_topic(answering(said), sources))
+
+    assert writing.title == "iOS brings Apple and Micron to Spain"
+
+
 def test_initials_keep_their_capitals():
-    sources = [("The Wire", "Lumen CEO quits", "The CEO of Lumen quits over AI. She is 40.")]
+    sources = [
+        Account("The Wire", "Lumen CEO quits", "The CEO of Lumen quits over AI. She is 40.")
+    ]
     said = telling(title="Lumen ceo quits over ai", happened="She quits.")
 
     writing = asyncio.run(tell_topic(answering(said | dict(context="Q.", ahead="Q.")), sources))
@@ -118,7 +189,7 @@ def day_of(*stories: str) -> dict[str, Any]:
     }
 
 
-TOPICS = [SOURCES, [("Post", "Tessel shows a battery", "Tessel showed a battery.")]] * 2
+TOPICS = [SOURCES, [Account("Post", "Tessel shows a battery", "Tessel showed a battery.")]] * 2
 
 
 def test_tells_the_day_two_topics_to_a_paragraph_with_the_news_marked():
@@ -150,7 +221,7 @@ def test_one_story_gone_wrong_does_not_cost_the_whole_day():
 
 
 def test_what_is_only_reported_is_not_told_as_a_fact():
-    rumor = [("Post", "Tessel is reportedly closing", "Tessel would close, people say.")]
+    rumor = [Account("Post", "Tessel is reportedly closing", "Tessel would close, people say.")]
     said = day_of("Lumen changed.", "Tessel is closing.", "Lumen again.", "Lumen moved.")
     again = day_of("Tessel is reportedly closing.")
 

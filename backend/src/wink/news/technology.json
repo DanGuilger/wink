@@ -3,387 +3,1127 @@
     "id": "the-verge",
     "name": "The Verge",
     "language": "en",
+    "country": "US",
     "feed": "https://www.theverge.com/rss/index.xml"
   },
   {
     "id": "ars-technica",
     "name": "Ars Technica",
     "language": "en",
+    "country": "US",
     "feed": "https://feeds.arstechnica.com/arstechnica/index"
   },
   {
     "id": "techcrunch",
     "name": "TechCrunch",
     "language": "en",
+    "country": "US",
     "feed": "https://techcrunch.com/feed/"
   },
   {
     "id": "engadget",
     "name": "Engadget",
     "language": "en",
+    "country": "US",
     "feed": "https://www.engadget.com/rss.xml"
   },
   {
     "id": "the-register",
     "name": "The Register",
     "language": "en",
+    "country": "GB",
     "feed": "https://www.theregister.com/headlines.atom"
   },
   {
     "id": "zdnet",
     "name": "ZDNET",
     "language": "en",
+    "country": "US",
     "feed": "https://www.zdnet.com/news/rss.xml"
   },
-  { "id": "cnet", "name": "CNET", "language": "en", "feed": "https://www.cnet.com/rss/news/" },
+  {
+    "id": "cnet",
+    "name": "CNET",
+    "language": "en",
+    "country": "US",
+    "feed": "https://www.cnet.com/rss/news/"
+  },
   {
     "id": "bbc",
     "name": "BBC",
     "language": "en",
+    "country": "GB",
     "feed": "https://feeds.bbci.co.uk/news/technology/rss.xml"
   },
   {
     "id": "the-new-york-times",
     "name": "The New York Times",
     "language": "en",
+    "country": "US",
     "feed": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"
   },
   {
     "id": "cnbc",
     "name": "CNBC",
     "language": "en",
+    "country": "US",
     "feed": "https://www.cnbc.com/id/19854910/device/rss/rss.html"
   },
   {
     "id": "npr",
     "name": "NPR",
     "language": "en",
+    "country": "US",
     "feed": "https://feeds.npr.org/1019/rss.xml"
   },
   {
     "id": "mit-technology-review",
     "name": "MIT Technology Review",
     "language": "en",
+    "country": "US",
     "feed": "https://www.technologyreview.com/feed/"
   },
   {
     "id": "the-next-web",
     "name": "The Next Web",
     "language": "en",
+    "country": "NL",
     "feed": "https://thenextweb.com/feed"
   },
   {
     "id": "404-media",
     "name": "404 Media",
     "language": "en",
+    "country": "US",
     "feed": "https://www.404media.co/rss/"
   },
   {
     "id": "rest-of-world",
     "name": "Rest of World",
     "language": "en",
+    "country": "US",
     "feed": "https://restofworld.org/feed/latest/"
   },
   {
     "id": "ieee-spectrum",
     "name": "IEEE Spectrum",
     "language": "en",
+    "country": "US",
     "feed": "https://spectrum.ieee.org/feeds/feed.rss"
   },
   {
     "id": "techradar",
     "name": "TechRadar",
     "language": "en",
+    "country": "GB",
     "feed": "https://www.techradar.com/feeds/articletype/news"
   },
   {
     "id": "digital-trends",
     "name": "Digital Trends",
     "language": "en",
+    "country": "US",
     "feed": "https://www.digitaltrends.com/feed/"
   },
   {
     "id": "fast-company",
     "name": "Fast Company",
     "language": "en",
+    "country": "US",
     "feed": "https://www.fastcompany.com/technology/rss"
   },
   {
     "id": "siliconangle",
     "name": "SiliconANGLE",
     "language": "en",
+    "country": "US",
     "feed": "https://siliconangle.com/feed/"
   },
   {
     "id": "geekwire",
     "name": "GeekWire",
     "language": "en",
+    "country": "US",
     "feed": "https://www.geekwire.com/feed/"
   },
   {
     "id": "quanta-magazine",
     "name": "Quanta Magazine",
     "language": "en",
+    "country": "US",
     "feed": "https://www.quantamagazine.org/feed/"
   },
   {
     "id": "tom-s-hardware",
     "name": "Tom's Hardware",
     "language": "en",
+    "country": "US",
     "feed": "https://www.tomshardware.com/feeds/all"
   },
-  { "id": "9to5mac", "name": "9to5Mac", "language": "en", "feed": "https://9to5mac.com/feed/" },
+  {
+    "id": "9to5mac",
+    "name": "9to5Mac",
+    "language": "en",
+    "country": "US",
+    "feed": "https://9to5mac.com/feed/"
+  },
   {
     "id": "9to5google",
     "name": "9to5Google",
     "language": "en",
+    "country": "US",
     "feed": "https://9to5google.com/feed/"
   },
   {
     "id": "macrumors",
     "name": "MacRumors",
     "language": "en",
+    "country": "US",
     "feed": "https://feeds.macrumors.com/MacRumors-All"
   },
   {
     "id": "android-authority",
     "name": "Android Authority",
     "language": "en",
+    "country": "US",
     "feed": "https://www.androidauthority.com/feed/"
   },
   {
     "id": "android-police",
     "name": "Android Police",
     "language": "en",
+    "country": "US",
     "feed": "https://www.androidpolice.com/feed/"
   },
   {
     "id": "windows-central",
     "name": "Windows Central",
     "language": "en",
+    "country": "US",
     "feed": "https://www.windowscentral.com/feeds/all"
   },
   {
     "id": "gsmarena",
     "name": "GSMArena",
     "language": "en",
+    "country": "BG",
     "feed": "https://www.gsmarena.com/rss-news-reviews.php3"
   },
   {
     "id": "servethehome",
     "name": "ServeTheHome",
     "language": "en",
+    "country": "US",
     "feed": "https://www.servethehome.com/feed/"
   },
   {
     "id": "phoronix",
     "name": "Phoronix",
     "language": "en",
+    "country": "US",
     "feed": "https://www.phoronix.com/rss.php"
   },
   {
     "id": "techpowerup",
     "name": "TechPowerUp",
     "language": "en",
+    "country": "US",
     "feed": "https://www.techpowerup.com/rss/news"
   },
   {
     "id": "hackaday",
     "name": "Hackaday",
     "language": "en",
+    "country": "US",
     "feed": "https://hackaday.com/blog/feed/"
   },
   {
     "id": "krebs-on-security",
     "name": "Krebs on Security",
     "language": "en",
+    "country": "US",
     "feed": "https://krebsonsecurity.com/feed/"
   },
   {
     "id": "bleepingcomputer",
     "name": "BleepingComputer",
     "language": "en",
+    "country": "US",
     "feed": "https://www.bleepingcomputer.com/feed/"
   },
   {
     "id": "the-hacker-news",
     "name": "The Hacker News",
     "language": "en",
+    "country": "IN",
     "feed": "https://feeds.feedburner.com/TheHackersNews"
   },
   {
     "id": "dark-reading",
     "name": "Dark Reading",
     "language": "en",
+    "country": "US",
     "feed": "https://www.darkreading.com/rss.xml"
   },
   {
     "id": "schneier-on-security",
     "name": "Schneier on Security",
     "language": "en",
+    "country": "US",
     "feed": "https://www.schneier.com/feed/atom/"
   },
   {
     "id": "the-record",
     "name": "The Record",
     "language": "en",
+    "country": "US",
     "feed": "https://therecord.media/feed"
   },
   {
     "id": "securityweek",
     "name": "SecurityWeek",
     "language": "en",
+    "country": "US",
     "feed": "https://www.securityweek.com/feed/"
   },
   {
     "id": "lwn-net",
     "name": "LWN.net",
     "language": "en",
+    "country": "US",
     "feed": "https://lwn.net/headlines/rss"
   },
-  { "id": "infoq", "name": "InfoQ", "language": "en", "feed": "https://feed.infoq.com/" },
+  {
+    "id": "infoq",
+    "name": "InfoQ",
+    "language": "en",
+    "country": "US",
+    "feed": "https://feed.infoq.com/"
+  },
   {
     "id": "the-new-stack",
     "name": "The New Stack",
     "language": "en",
+    "country": "US",
     "feed": "https://thenewstack.io/feed/"
   },
   {
     "id": "omg-ubuntu",
     "name": "OMG! Ubuntu",
     "language": "en",
+    "country": "GB",
     "feed": "https://www.omgubuntu.co.uk/feed"
   },
   {
     "id": "it-s-foss-news",
     "name": "It's FOSS News",
     "language": "en",
+    "country": "IN",
     "feed": "https://news.itsfoss.com/rss/"
   },
   {
     "id": "simon-willison",
     "name": "Simon Willison",
     "language": "en",
+    "country": "US",
     "feed": "https://simonwillison.net/atom/everything/"
   },
   {
     "id": "the-decoder",
     "name": "The Decoder",
     "language": "en",
+    "country": "DE",
     "feed": "https://the-decoder.com/feed/"
   },
   {
     "id": "marktechpost",
     "name": "MarkTechPost",
     "language": "en",
+    "country": "US",
     "feed": "https://www.marktechpost.com/feed/"
   },
   {
     "id": "tecnoblog",
     "name": "Tecnoblog",
     "language": "pt",
+    "country": "BR",
     "feed": "https://tecnoblog.net/feed/"
   },
   {
     "id": "canaltech",
     "name": "Canaltech",
     "language": "pt",
+    "country": "BR",
     "feed": "https://canaltech.com.br/rss/"
   },
   {
     "id": "olhar-digital",
     "name": "Olhar Digital",
     "language": "pt",
+    "country": "BR",
     "feed": "https://olhardigital.com.br/feed/"
   },
   {
     "id": "tudocelular",
     "name": "TudoCelular",
     "language": "pt",
+    "country": "BR",
     "feed": "https://www.tudocelular.com/feed/"
   },
   {
     "id": "manual-do-usuario",
     "name": "Manual do Usuário",
     "language": "pt",
+    "country": "BR",
     "feed": "https://manualdousuario.net/feed/"
   },
   {
     "id": "nucleo-jornalismo",
     "name": "Núcleo Jornalismo",
     "language": "pt",
+    "country": "BR",
     "feed": "https://nucleo.jor.br/rss/"
   },
   {
     "id": "g1",
     "name": "g1",
     "language": "pt",
+    "country": "BR",
     "feed": "https://g1.globo.com/rss/g1/tecnologia/"
   },
   {
     "id": "folha-de-s-paulo",
     "name": "Folha de S.Paulo",
     "language": "pt",
+    "country": "BR",
     "feed": "https://feeds.folha.uol.com.br/tec/rss091.xml"
   },
   {
     "id": "meio-bit",
     "name": "Meio Bit",
     "language": "pt",
+    "country": "BR",
     "feed": "https://meiobit.com/feed/"
   },
   {
     "id": "convergencia-digital",
     "name": "Convergência Digital",
     "language": "pt",
+    "country": "BR",
     "feed": "https://convergenciadigital.com.br/feed/"
   },
   {
     "id": "mobile-time",
     "name": "Mobile Time",
     "language": "pt",
+    "country": "BR",
     "feed": "https://www.mobiletime.com.br/feed/"
   },
   {
     "id": "teletime",
     "name": "Teletime",
     "language": "pt",
+    "country": "BR",
     "feed": "https://teletime.com.br/feed/"
   },
   {
     "id": "startups-com-br",
     "name": "Startups.com.br",
     "language": "pt",
+    "country": "BR",
     "feed": "https://startups.com.br/feed/"
   },
   {
     "id": "mit-technology-review-brasil",
     "name": "MIT Technology Review Brasil",
     "language": "pt",
+    "country": "BR",
     "feed": "https://mittechreview.com.br/feed/"
   },
   {
     "id": "macmagazine",
     "name": "MacMagazine",
     "language": "pt",
+    "country": "BR",
     "feed": "https://macmagazine.com.br/feed/"
   },
   {
     "id": "adrenaline",
     "name": "Adrenaline",
     "language": "pt",
+    "country": "BR",
     "feed": "https://www.adrenaline.com.br/feed/"
   },
   {
     "id": "showmetech",
     "name": "Showmetech",
     "language": "pt",
+    "country": "BR",
     "feed": "https://www.showmetech.com.br/feed/"
   },
   {
     "id": "diolinux",
     "name": "Diolinux",
     "language": "pt",
+    "country": "BR",
     "feed": "https://diolinux.com.br/feed"
+  },
+  {
+    "id": "xataka",
+    "name": "Xataka",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://www.xataka.com/feedburner.xml"
+  },
+  {
+    "id": "genbeta",
+    "name": "Genbeta",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://www.genbeta.com/feedburner.xml"
+  },
+  {
+    "id": "hipertextual",
+    "name": "Hipertextual",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://hipertextual.com/feed"
+  },
+  {
+    "id": "el-pais",
+    "name": "El País",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/tecnologia/portada"
+  },
+  {
+    "id": "microsiervos",
+    "name": "Microsiervos",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://www.microsiervos.com/index.xml"
+  },
+  {
+    "id": "20minutos",
+    "name": "20minutos",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://www.20minutos.es/rss/tecnologia/"
+  },
+  {
+    "id": "el-chapuzas-informatico",
+    "name": "El Chapuzas Informático",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://elchapuzasinformatico.com/feed/"
+  },
+  {
+    "id": "applesfera",
+    "name": "Applesfera",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://www.applesfera.com/feedburner.xml"
+  },
+  {
+    "id": "eldiario-es",
+    "name": "elDiario.es",
+    "language": "es",
+    "country": "ES",
+    "feed": "https://www.eldiario.es/rss/tecnologia/"
+  },
+  {
+    "id": "xataka-mexico",
+    "name": "Xataka México",
+    "language": "es",
+    "country": "MX",
+    "feed": "https://www.xataka.com.mx/feedburner.xml"
+  },
+  {
+    "id": "expansion",
+    "name": "Expansión",
+    "language": "es",
+    "country": "MX",
+    "feed": "https://expansion.mx/rss/tecnologia"
+  },
+  {
+    "id": "infobae",
+    "name": "Infobae",
+    "language": "es",
+    "country": "AR",
+    "feed": "https://www.infobae.com/arc/outboundfeeds/rss/category/tecno/?outputType=xml"
+  },
+  {
+    "id": "la-nacion",
+    "name": "La Nación",
+    "language": "es",
+    "country": "AR",
+    "feed": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/tecnologia/?outputType=xml"
+  },
+  {
+    "id": "clarin",
+    "name": "Clarín",
+    "language": "es",
+    "country": "AR",
+    "feed": "https://www.clarin.com/rss/tecnologia/"
+  },
+  {
+    "id": "el-tiempo",
+    "name": "El Tiempo",
+    "language": "es",
+    "country": "CO",
+    "feed": "https://www.eltiempo.com/rss/tecnosfera.xml"
+  },
+  {
+    "id": "le-monde",
+    "name": "Le Monde",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.lemonde.fr/pixels/rss_full.xml"
+  },
+  {
+    "id": "numerama",
+    "name": "Numerama",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.numerama.com/feed/"
+  },
+  {
+    "id": "next",
+    "name": "Next",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://next.ink/feed/"
+  },
+  {
+    "id": "frandroid",
+    "name": "Frandroid",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.frandroid.com/feed"
+  },
+  {
+    "id": "clubic",
+    "name": "Clubic",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.clubic.com/feed/news.rss"
+  },
+  {
+    "id": "le-figaro",
+    "name": "Le Figaro",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.lefigaro.fr/rss/figaro_secteur_high-tech.xml"
+  },
+  {
+    "id": "korben",
+    "name": "Korben",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://korben.info/feed"
+  },
+  {
+    "id": "macgeneration",
+    "name": "MacGeneration",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.macg.co/news/feed"
+  },
+  {
+    "id": "silicon",
+    "name": "Silicon",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.silicon.fr/feed"
+  },
+  {
+    "id": "france-info",
+    "name": "France Info",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.francetvinfo.fr/internet.rss"
+  },
+  {
+    "id": "journal-du-geek",
+    "name": "Journal du Geek",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.journaldugeek.com/feed/"
+  },
+  {
+    "id": "zdnet-france",
+    "name": "ZDNET France",
+    "language": "fr",
+    "country": "FR",
+    "feed": "https://www.zdnet.fr/feeds/rss/actualites/"
+  },
+  {
+    "id": "radio-canada",
+    "name": "Radio-Canada",
+    "language": "fr",
+    "country": "CA",
+    "feed": "https://ici.radio-canada.ca/rss/4169"
+  },
+  {
+    "id": "le-temps",
+    "name": "Le Temps",
+    "language": "fr",
+    "country": "CH",
+    "feed": "https://www.letemps.ch/cyber.rss"
+  },
+  {
+    "id": "heise-online",
+    "name": "heise online",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://www.heise.de/rss/heise-atom.xml"
+  },
+  {
+    "id": "golem",
+    "name": "Golem",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://rss.golem.de/rss.php?feed=ATOM1.0"
+  },
+  {
+    "id": "t3n",
+    "name": "t3n",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://t3n.de/rss.xml"
+  },
+  {
+    "id": "der-spiegel",
+    "name": "Der Spiegel",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://www.spiegel.de/netzwelt/index.rss"
+  },
+  {
+    "id": "die-zeit",
+    "name": "Die Zeit",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://newsfeed.zeit.de/digital/index"
+  },
+  {
+    "id": "faz",
+    "name": "FAZ",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://www.faz.net/rss/aktuell/technik-motor/digital/"
+  },
+  {
+    "id": "netzpolitik-org",
+    "name": "netzpolitik.org",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://netzpolitik.org/feed/"
+  },
+  {
+    "id": "computerbase",
+    "name": "ComputerBase",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://www.computerbase.de/rss/news.xml"
+  },
+  {
+    "id": "caschys-blog",
+    "name": "Caschys Blog",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://stadt-bremerhaven.de/feed/"
+  },
+  {
+    "id": "winfuture",
+    "name": "WinFuture",
+    "language": "de",
+    "country": "DE",
+    "feed": "https://static.winfuture.de/feeds/WinFuture-News-rss2.0.xml"
+  },
+  {
+    "id": "der-standard",
+    "name": "Der Standard",
+    "language": "de",
+    "country": "AT",
+    "feed": "https://www.derstandard.at/rss/web"
+  },
+  {
+    "id": "inside-it",
+    "name": "Inside IT",
+    "language": "de",
+    "country": "CH",
+    "feed": "https://www.inside-it.ch/rss.xml"
+  },
+  {
+    "id": "hdblog",
+    "name": "HDblog",
+    "language": "it",
+    "country": "IT",
+    "feed": "https://www.hdblog.it/feed/"
+  },
+  {
+    "id": "dday",
+    "name": "DDay",
+    "language": "it",
+    "country": "IT",
+    "feed": "https://www.dday.it/rss"
+  },
+  {
+    "id": "hardware-upgrade",
+    "name": "Hardware Upgrade",
+    "language": "it",
+    "country": "IT",
+    "feed": "https://feeds.hwupgrade.it/rss_hwup.xml"
+  },
+  {
+    "id": "agenda-digitale",
+    "name": "Agenda Digitale",
+    "language": "it",
+    "country": "IT",
+    "feed": "https://www.agendadigitale.eu/feed/"
+  },
+  {
+    "id": "publico",
+    "name": "Público",
+    "language": "pt",
+    "country": "PT",
+    "feed": "https://feeds.feedburner.com/PublicoTecnologia"
+  },
+  {
+    "id": "pplware",
+    "name": "Pplware",
+    "language": "pt",
+    "country": "PT",
+    "feed": "https://pplware.sapo.pt/feed/"
+  },
+  {
+    "id": "sapo-tek",
+    "name": "SAPO Tek",
+    "language": "pt",
+    "country": "PT",
+    "feed": "https://tek.sapo.pt/rss"
+  },
+  {
+    "id": "the-guardian",
+    "name": "The Guardian",
+    "language": "en",
+    "country": "GB",
+    "feed": "https://www.theguardian.com/uk/technology/rss"
+  },
+  {
+    "id": "wired",
+    "name": "Wired",
+    "language": "en",
+    "country": "US",
+    "feed": "https://www.wired.com/feed/rss"
+  },
+  {
+    "id": "computer-weekly",
+    "name": "Computer Weekly",
+    "language": "en",
+    "country": "GB",
+    "feed": "https://www.computerweekly.com/rss/All-Computer-Weekly-content.xml"
+  },
+  {
+    "id": "silicon-republic",
+    "name": "Silicon Republic",
+    "language": "en",
+    "country": "IE",
+    "feed": "https://www.siliconrepublic.com/feed"
+  },
+  {
+    "id": "euronews",
+    "name": "Euronews",
+    "language": "en",
+    "country": "FR",
+    "feed": "https://www.euronews.com/rss?level=vertical&name=next"
+  },
+  {
+    "id": "tech-eu",
+    "name": "Tech.eu",
+    "language": "en",
+    "country": "BE",
+    "feed": "https://tech.eu/feed/"
+  },
+  {
+    "id": "eu-startups",
+    "name": "EU-Startups",
+    "language": "en",
+    "country": "ES",
+    "feed": "https://www.eu-startups.com/feed/"
+  },
+  {
+    "id": "sifted",
+    "name": "Sifted",
+    "language": "en",
+    "country": "GB",
+    "feed": "https://sifted.eu/feed"
+  },
+  {
+    "id": "politico-europe",
+    "name": "Politico Europe",
+    "language": "en",
+    "country": "BE",
+    "feed": "https://www.politico.eu/section/technology/feed/"
+  },
+  {
+    "id": "betakit",
+    "name": "BetaKit",
+    "language": "en",
+    "country": "CA",
+    "feed": "https://betakit.com/feed/"
+  },
+  {
+    "id": "mobilesyrup",
+    "name": "MobileSyrup",
+    "language": "en",
+    "country": "CA",
+    "feed": "https://mobilesyrup.com/feed/"
+  },
+  {
+    "id": "japan-today",
+    "name": "Japan Today",
+    "language": "en",
+    "country": "JP",
+    "feed": "https://japantoday.com/category/tech/feed"
+  },
+  {
+    "id": "sammobile",
+    "name": "SamMobile",
+    "language": "en",
+    "country": "NL",
+    "feed": "https://www.sammobile.com/feed/"
+  },
+  {
+    "id": "south-china-morning-post",
+    "name": "South China Morning Post",
+    "language": "en",
+    "country": "CN",
+    "feed": "https://www.scmp.com/rss/36/feed"
+  },
+  {
+    "id": "pandaily",
+    "name": "Pandaily",
+    "language": "en",
+    "country": "CN",
+    "feed": "https://pandaily.com/feed/"
+  },
+  {
+    "id": "cnevpost",
+    "name": "CnEVPost",
+    "language": "en",
+    "country": "CN",
+    "feed": "https://cnevpost.com/feed/"
+  },
+  {
+    "id": "gizmochina",
+    "name": "Gizmochina",
+    "language": "en",
+    "country": "CN",
+    "feed": "https://www.gizmochina.com/feed/"
+  },
+  {
+    "id": "digitimes",
+    "name": "DigiTimes",
+    "language": "en",
+    "country": "TW",
+    "feed": "https://www.digitimes.com/rss/daily.xml"
+  },
+  {
+    "id": "e27",
+    "name": "e27",
+    "language": "en",
+    "country": "SG",
+    "feed": "https://e27.co/feed/"
+  },
+  {
+    "id": "the-hindu",
+    "name": "The Hindu",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://www.thehindu.com/sci-tech/technology/feeder/default.rss"
+  },
+  {
+    "id": "the-indian-express",
+    "name": "The Indian Express",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://indianexpress.com/section/technology/feed/"
+  },
+  {
+    "id": "the-economic-times",
+    "name": "The Economic Times",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms"
+  },
+  {
+    "id": "gadgets-360",
+    "name": "Gadgets 360",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://feeds.feedburner.com/gadgets360-latest"
+  },
+  {
+    "id": "medianama",
+    "name": "MediaNama",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://www.medianama.com/feed/"
+  },
+  {
+    "id": "inc42",
+    "name": "Inc42",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://inc42.com/feed/"
+  },
+  {
+    "id": "entrackr",
+    "name": "Entrackr",
+    "language": "en",
+    "country": "IN",
+    "feed": "https://entrackr.com/rss"
+  },
+  {
+    "id": "vnexpress",
+    "name": "VnExpress",
+    "language": "en",
+    "country": "VN",
+    "feed": "https://e.vnexpress.net/rss/tech.rss"
+  },
+  {
+    "id": "rappler",
+    "name": "Rappler",
+    "language": "en",
+    "country": "PH",
+    "feed": "https://www.rappler.com/technology/feed/"
+  },
+  {
+    "id": "itnews",
+    "name": "iTnews",
+    "language": "en",
+    "country": "AU",
+    "feed": "https://www.itnews.com.au/RSS/rss.ashx"
+  },
+  {
+    "id": "techcentral",
+    "name": "TechCentral",
+    "language": "en",
+    "country": "ZA",
+    "feed": "https://techcentral.co.za/feed/"
+  },
+  {
+    "id": "techcabal",
+    "name": "TechCabal",
+    "language": "en",
+    "country": "NG",
+    "feed": "https://techcabal.com/feed/"
+  },
+  {
+    "id": "disrupt-africa",
+    "name": "Disrupt Africa",
+    "language": "en",
+    "country": "KE",
+    "feed": "https://disruptafrica.com/feed/"
+  },
+  {
+    "id": "itmedia",
+    "name": "ITmedia",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml"
+  },
+  {
+    "id": "impress-watch",
+    "name": "Impress Watch",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://www.watch.impress.co.jp/data/rss/1.0/ipw/feed.rdf"
+  },
+  {
+    "id": "pc-watch",
+    "name": "PC Watch",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://pc.watch.impress.co.jp/data/rss/1.0/pcw/feed.rdf"
+  },
+  {
+    "id": "gigazine",
+    "name": "GIGAZINE",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://gigazine.net/news/rss_2.0/"
+  },
+  {
+    "id": "cnet-japan",
+    "name": "CNET Japan",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://feeds.japan.cnet.com/rss/cnet/all.rdf"
+  },
+  {
+    "id": "publickey",
+    "name": "Publickey",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://www.publickey1.jp/atom.xml"
+  },
+  {
+    "id": "gizmodo-japan",
+    "name": "GIZMODO Japan",
+    "language": "ja",
+    "country": "JP",
+    "feed": "https://www.gizmodo.jp/index.xml"
+  },
+  {
+    "id": "zdnet-korea",
+    "name": "ZDNet Korea",
+    "language": "ko",
+    "country": "KR",
+    "feed": "https://feeds.feedburner.com/zdkorea"
+  },
+  {
+    "id": "etnews",
+    "name": "ETNews",
+    "language": "ko",
+    "country": "KR",
+    "feed": "https://rss.etnews.com/Section901.xml"
+  },
+  {
+    "id": "ithome",
+    "name": "ITHome",
+    "language": "zh",
+    "country": "CN",
+    "feed": "https://www.ithome.com/rss/"
+  },
+  {
+    "id": "solidot",
+    "name": "Solidot",
+    "language": "zh",
+    "country": "CN",
+    "feed": "https://www.solidot.org/index.rss"
+  },
+  {
+    "id": "ithome-taiwan",
+    "name": "iThome Taiwan",
+    "language": "zh",
+    "country": "TW",
+    "feed": "https://www.ithome.com.tw/rss"
+  },
+  {
+    "id": "technews",
+    "name": "TechNews",
+    "language": "zh",
+    "country": "TW",
+    "feed": "https://technews.tw/feed/"
+  },
+  {
+    "id": "inside",
+    "name": "INSIDE",
+    "language": "zh",
+    "country": "TW",
+    "feed": "https://www.inside.com.tw/feed/rss"
   }
 ]

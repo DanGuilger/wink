@@ -200,13 +200,14 @@ function Summary({ day, shown, onSendOut }: SummaryProps) {
 }
 
 function progress(day: Day, shown: Day): string {
-  const { sites, visited } = day;
+  const { sites, countries, visited } = day;
   if (day.wink === "out") {
     return visited < sites ? text("day.again", { visited, sites }) : text("day.telling");
   }
-  return text("day.read", {
+  return text(countries > 1 ? "day.read.countries" : "day.read", {
     stories: shown.read.toLocaleString("en"),
     sites,
+    countries,
     ago: ago(shown.updated ? new Date(shown.updated) : new Date()),
   });
 }
@@ -310,15 +311,15 @@ function withoutLetGo(day: Day): Day {
   return { ...day, topics: day.topics.filter((topic) => topic.interested !== false) };
 }
 
-/** The same pages in the same places, with what was written meanwhile. */
+/**
+ * The same pages in the same places, with what was written meanwhile. A topic that only other
+ * languages tell joins when Wink has told it, or leaves when it could not.
+ */
 function retold(shown: Day, day: Day): Day {
   if (shown.updated !== day.updated) return shown;
-  const topics = new Map(day.topics.map((topic) => [topic.id, topic]));
-  return {
-    ...shown,
-    summary: day.summary,
-    topics: shown.topics.map((topic) => topics.get(topic.id) ?? topic),
-  };
+  const here = new Set(shown.topics.map((topic) => topic.id));
+  const topics = day.topics.filter((topic) => topic.interested !== false || here.has(topic.id));
+  return { ...shown, summary: day.summary, topics };
 }
 
 /** The pigeon looks where the reader does, with the pointer or the keyboard. */

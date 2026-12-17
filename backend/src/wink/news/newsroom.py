@@ -2,8 +2,9 @@
 
 import asyncio
 import json
-import locale
+import re
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
@@ -17,13 +18,13 @@ from wink.news import day, model, writer
 from wink.news.articles import words_of
 from wink.news.feeds import read_all
 from wink.news.model import Model, NoAnswer
+from wink.news.reader import INTERFACE_LANGUAGE, Reader, of_this_computer
 from wink.news.store import Store
 from wink.news.story import Source, Story
-from wink.news.writer import Writing
+from wink.news.writer import Account, Writing
 
 EVERY = timedelta(minutes=30)
 WELCOME = timedelta(seconds=4)  # time to greet whoever opened Wink before going out
-INTERFACE_LANGUAGE = "en"
 
 FIRST_PAGE = 8  # topics in the summary of the day, each with its page
 ALL_PAGES = 20  # topics to tell in all, where the computer is quick
@@ -33,8 +34,8 @@ READ_SITES = 3  # of each topic
 TOO_SLOW = 20.0  # seconds for an answer, when a lighter model could give it
 GREW = 1.5  # how much a topic grows before it is told again
 WHOLE_DAY = "day"
+WORD = re.compile(r"\b[A-Za-z][a-z]{2,}\b")
 
-Told = tuple[str, str, str]  # site, title, text
 FindModels = Callable[[], Awaitable[list[Model]]]
 
 
@@ -43,6 +44,7 @@ class Day(BaseModel):
 
     wink: Literal["waking", "out", "back"]
     sites: int
+    countries: int  # where those sites are
     visited: int  # sites already seen in this flight
     to_tell: int  # topics to put in Wink's words
     told: int
@@ -69,23 +71,16 @@ def sources_in(text: str) -> list[Source]:
     return [Source(**entry) for entry in json.loads(text)]
 
 
-def spoken_languages() -> list[str]:
-    """The interface's language, and the computer's when Wink has news in it."""
-    name = (locale.getlocale()[0] or "").lower()
-    portuguese = name.startswith(("pt", "portug"))
-    return [INTERFACE_LANGUAGE, "pt"] if portuguese else [INTERFACE_LANGUAGE]
-
-
 class Newsroom:
     def __init__(
         self,
         store: Store,
         sources: list[Source] | None = None,
-        languages: list[str] | None = None,
+        reader: Reader | None = None,
         find_models: FindModels = model.find,
     ) -> None:
-        self.languages = languages or spoken_languages()
-        self.sources = [s for s in sources or technology() if s.language in self.languages]
+        self.reader = reader or of_this_computer()
+        self.sources = sources or technology()
         self._by_id = {source.id: source for source in self.sources}
         self._store = store
         self._find_models = find_models
@@ -101,12 +96,14 @@ class Newsroom:
         self._stories: dict[str, Story] = {}
         self._summary = Summary()
         self._read = 0
+        self._ordinary: frozenset[str] = frozenset()
         self._online = True
 
     def today(self) -> Day:
         return Day(
             wink="out" if self._out else "back" if self._awake else "waking",
             sites=len(self.sources),
+            countries=len({source.country for source in self.sources}),
             visited=self._visited,
             to_tell=self._to_tell,
             told=self._told,
@@ -114,8 +111,12 @@ class Newsroom:
             updated=self._updated,
             online=self._online,
             summary=self._summary.text,
-            topics=self._topics,
+            topics=[topic for topic in self._topics if self._can_read(topic)],
         )
+
+    def _can_read(self, topic: day.TopicOfTheDay) -> bool:
+        """What only other languages tell waits until it is in Wink's words."""
+        return topic.pending or topic.language in self.reader.languages
 
     def say(self, topic: str, interested: bool | None) -> bool:
         """Remember what the reader said about a topic. False if it is not there."""
@@ -170,14 +171,15 @@ class Newsroom:
     def prepare(self) -> None:
         """Work out the topics from what is already here, told as far as they were."""
         now = datetime.now(UTC)
-        stories = self._store.stories(now - day.WINDOW, self.languages)
-        topics = day.tell(stories, self._by_id, self.languages, self._store.interests(), now)
+        stories = self._store.stories(now - day.WINDOW)
+        topics = day.tell(stories, self._by_id, self.reader, self._store.interests(), now)
         known = self._store.writings()
         for topic in topics:
             if topic.id in known:
                 _put(Writing.model_validate_json(known[topic.id][1]), topic)
         self._stories = {story.link: story for story in stories}
         self._topics = topics
+        self._ordinary = ordinary_words(stories)
         self._summary = Summary()
         if WHOLE_DAY in known:
             self._summary = Summary.model_validate_json(known[WHOLE_DAY][1])
@@ -213,24 +215,28 @@ class Newsroom:
             for topic in first:
                 topic.pending = False
 
-    async def _words_of(self, topics: list[day.TopicOfTheDay]) -> dict[str, list[Told]]:
-        """What the first sites of each topic say: (site, title, text)."""
+    async def _words_of(self, topics: list[day.TopicOfTheDay]) -> dict[str, list[Account]]:
+        """What the first sites of each topic say."""
         read = {t.id: [self._stories[x.link] for x in t.tellings[:READ_SITES]] for t in topics}
         words = await words_of([story for stories in read.values() for story in stories])
         return {
-            topic: [(self._by_id[s.source].name, s.title, words[s.link]) for s in stories]
+            topic: [self._account(s, words[s.link]) for s in stories]
             for topic, stories in read.items()
         }
 
+    def _account(self, story: Story, text: str) -> Account:
+        site = self._by_id[story.source]
+        return Account(site.name, story.title, text, site.language, site.country)
+
     async def _tell(
-        self, topics: list[day.TopicOfTheDay], words: dict[str, list[Told]]
+        self, topics: list[day.TopicOfTheDay], words: dict[str, list[Account]]
     ) -> float:
         """Returns the seconds each topic took."""
         started = time.monotonic()
         for topic in topics:
             with suppress(NoAnswer):  # it stays in the words of the sites
                 writing = await self._by_the_best(
-                    partial(writer.tell_topic, sources=words[topic.id])
+                    partial(writer.tell_topic, sources=words[topic.id], ordinary=self._ordinary)
                 )
                 _put(writing, topic)
                 self._store.keep_writing(topic.id, topic.sources, writing.model_dump_json())
@@ -238,12 +244,12 @@ class Newsroom:
             self._told = min(self._told + 1, self._to_tell)
         return (time.monotonic() - started) / max(1, len(topics))
 
-    async def _tell_day(self, words: dict[str, list[Told]]) -> None:
+    async def _tell_day(self, words: dict[str, list[Account]]) -> None:
         if len(words) < 2:
             return
         try:
             text = await self._by_the_best(
-                partial(writer.tell_day, topics=list(words.values()))
+                partial(writer.tell_day, topics=list(words.values()), ordinary=self._ordinary)
             )
         except NoAnswer:
             self._summary = (
@@ -274,6 +280,15 @@ class Newsroom:
         while True:
             await self.fly()
             await asyncio.sleep(EVERY.total_seconds())
+
+
+def ordinary_words(stories: list[Story]) -> frozenset[str]:
+    """What today's English mostly writes without a capital, so it is nobody's name."""
+    english = (f"{s.summary} {s.body}" for s in stories if s.language == "en")
+    seen = Counter(word for text in english for word in WORD.findall(text))
+    return frozenset(
+        word for word, times in seen.items() if times > max(1, seen[word.capitalize()])
+    )
 
 
 def _put(writing: Writing, topic: day.TopicOfTheDay) -> None:

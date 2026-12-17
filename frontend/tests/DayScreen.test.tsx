@@ -11,6 +11,7 @@ const topic = (id: string, sources = 1, changes: Partial<Topic> = {}): Topic => 
   language: "en",
   pending: false,
   sources,
+  countries: 1,
   latest: new Date().toISOString(),
   interested: null,
   tellings: Array.from({ length: sources }, (_, i) => ({
@@ -26,8 +27,9 @@ const topic = (id: string, sources = 1, changes: Partial<Topic> = {}): Topic => 
 
 const back = (...topics: Topic[]): Day => ({
   wink: "back",
-  sites: 67,
-  visited: 67,
+  sites: 160,
+  countries: 30,
+  visited: 160,
   to_tell: 0,
   told: 0,
   read: 1341,
@@ -68,13 +70,15 @@ async function open(day: Day | undefined) {
 }
 
 test("sums up the day first, and says how much it read", async () => {
-  await open(back(topic("a", 3), topic("b")));
+  await open(back(topic("a", 3, { countries: 2 }), topic("b")));
 
   const summary = screen.getByRole("region", { name: "Technology today" });
   expect(summary).toHaveTextContent("The first half of the day.And the second.");
-  expect(within(summary).getByRole("status")).toHaveTextContent("1,341 stories on 67 sites");
+  expect(within(summary).getByRole("status")).toHaveTextContent(
+    "1,341 stories from 30 countries",
+  );
   const [first, second] = screen.getAllByRole("article");
-  expect(first).toHaveTextContent("Told by 3 sites");
+  expect(first).toHaveTextContent("3 sites in 2 countries");
   expect(second).toHaveTextContent("Told by Site 1");
 });
 
@@ -89,7 +93,7 @@ test("without a model, the day is in the words of the sites, and it says so", as
 
 test("counts the sites while it is out, and shows the news when it is back", async () => {
   await open({ ...back(), wink: "out", visited: 12 });
-  expect(screen.getByRole("status")).toHaveTextContent("12 of 67 sites so far");
+  expect(screen.getByRole("status")).toHaveTextContent("12 of 160 sites so far");
 
   answer = back(topic("a"));
   await pass(1000);
@@ -144,6 +148,18 @@ test("each page appears when it is written", async () => {
 
   expect(screen.getAllByRole("article")).toHaveLength(3);
   expect(screen.queryByText(/more pages/)).toBeNull();
+});
+
+test("a page in another language joins when it is told, or is not waited for", async () => {
+  const foreign = topic("b", 1, { pending: true });
+  await open(back(topic("a"), foreign, topic("c", 1, { pending: true })));
+
+  // "b" could not be told, and "d" was told meanwhile.
+  answer = { ...back(topic("a"), topic("c"), topic("d")), updated: answer?.updated ?? null };
+  await pass(30_000);
+
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+  expect(screen.queryByText(/writing/)).toBeNull();
 });
 
 test("says nothing until it knows what it has", async () => {

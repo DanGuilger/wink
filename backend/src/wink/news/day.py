@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from pydantic import BaseModel
 
 from wink.news.promotions import is_promotion
+from wink.news.reader import Reader
 from wink.news.sentences import ENOUGH_WORDS, glance
 from wink.news.story import Source, Story
 from wink.news.topics import Topic, group
@@ -17,6 +18,10 @@ WINDOW = timedelta(hours=48)  # stories that can belong to a topic
 TODAY = timedelta(hours=26)  # a topic nobody told in this long is over
 HALF_LIFE = 16.0  # hours for a topic to matter half as much
 TOPICS = 40
+# A story that all the sites of the reader's country tell weighs as if this many more told it.
+# The last number keeps a country with only a site or two from shouting.
+HOME = 100.0
+FEW_SITES = 10
 TEASER = re.compile(
     r"""
       ^(how|why|what|when|where|who|this|these|here|watch|meet|trying|i|my|we|should|best|\d+)\b
@@ -46,6 +51,7 @@ class TopicOfTheDay(BaseModel):
     pending: bool = False  # whether Wink is about to tell it
     language: str
     sources: int
+    countries: int  # where those sites are
     latest: datetime
     interested: bool | None
     tellings: list[Telling]
@@ -54,33 +60,42 @@ class TopicOfTheDay(BaseModel):
 def tell(
     stories: Sequence[Story],
     sources: Mapping[str, Source],
-    languages: Sequence[str],
+    reader: Reader,
     interests: Mapping[str, bool],
     now: datetime,
 ) -> list[TopicOfTheDay]:
+    """Read everywhere, with a little more ear for what happens where the reader lives."""
+    home = frozenset(
+        s.id for s in sources.values() if s.country and s.country == reader.country
+    )
     news = [s for s in stories if s.source in sources and not is_promotion(s.title)]
     topics = [topic for topic in group(news) if now - topic.latest < TODAY]
-    topics.sort(key=lambda topic: -importance(topic, now))
-    return [_tell(topic, sources, languages, interests) for topic in topics[:TOPICS]]
+    topics.sort(key=lambda topic: -importance(topic, now, home))
+    return [_tell(topic, sources, reader, interests) for topic in topics[:TOPICS]]
 
 
-def importance(topic: Topic, now: datetime) -> float:
-    """More sites telling it, and more recently, makes a topic matter more."""
+def importance(topic: Topic, now: datetime, home: frozenset[str] = frozenset()) -> float:
+    """More sites telling it, and more recently, makes a topic matter more.
+
+    `home` are the sites of the reader's country.
+    """
+    near = len(home.intersection(story.source for story in topic.stories))
+    voices = topic.sources + HOME * near / (len(home) + FEW_SITES)
     age = max(0.0, (now - topic.latest).total_seconds() / 3600)
-    return math.log2(1 + topic.sources) * 0.5 ** (age / HALF_LIFE)
+    return math.log2(1 + voices) * 0.5 ** (age / HALF_LIFE)
 
 
 def _tell(
     topic: Topic,
     sources: Mapping[str, Source],
-    languages: Sequence[str],
+    reader: Reader,
     interests: Mapping[str, bool],
 ) -> TopicOfTheDay:
-    # The reader's first language comes first. Inside it, whoever says what happened comes
+    # The languages of the reader come first. Inside each one, whoever says what happened comes
     # before whoever teases it, and then the most typical story.
     stories = sorted(
         topic.stories,
-        key=lambda story: (languages.index(story.language), bool(TEASER.search(story.title))),
+        key=lambda story: (_rank(story.language, reader), bool(TEASER.search(story.title))),
     )
     tellings: list[Telling] = []
     for story in stories:
@@ -89,7 +104,10 @@ def _tell(
                 Telling(
                     source=sources[story.source].name,
                     title=story.title,
-                    glance=glance(story.summary, story.title),
+                    # One in another language is only good as a link to the original.
+                    glance=glance(story.summary, story.title)
+                    if story.language in reader.languages
+                    else "",
                     link=story.link,
                     language=story.language,
                     published=story.published,
@@ -104,10 +122,16 @@ def _tell(
         text=[],
         language=first.language,
         sources=topic.sources,
+        countries=len({sources[story.source].country for story in topic.stories}),
         latest=topic.latest,
         interested=said[-1] if said else None,
         tellings=tellings,
     )
+
+
+def _rank(language: str, reader: Reader) -> int:
+    known = reader.languages
+    return known.index(language) if language in known else len(known)
 
 
 def _best_glance(title: str, tellings: Sequence[Telling]) -> str:

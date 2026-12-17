@@ -40,4 +40,5 @@ Keep each file short: if it does not fit on one screen, it is two decisions.
 | [0005](0005-visual-identity.md) | Visual identity: a pigeon folded from paper, in real 3D | Accepted |
 | [0006](0006-desktop-program.md) | Wink is an installed program, in its own window | Accepted |
 | [0007](0007-what-happened-not-links.md) | A feed of what happened, not of links | Accepted |
-| [0008](0008-news-sources.md) | Every good source, for most people | Accepted |
+| [0008](0008-news-sources.md) | Every good source, for most people | Superseded by 0009 |
+| [0009](0009-news-from-everywhere.md) | News from everywhere, chosen by interest | Accepted |

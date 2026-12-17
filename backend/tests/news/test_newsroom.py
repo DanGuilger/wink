@@ -11,15 +11,18 @@ from fastapi.testclient import TestClient
 from wink.app import create_app
 from wink.news import articles, feeds, newsroom
 from wink.news.model import Model
-from wink.news.newsroom import Newsroom, technology
+from wink.news.newsroom import Newsroom, ordinary_words, technology
+from wink.news.reader import Reader
 from wink.news.store import KEEP, Store
 from wink.news.story import Source, Story
+from wink.news.writer import COUNTRIES
 
 SOURCES = [
-    Source("one", "One", "en", "https://one.example/feed"),
-    Source("two", "Two", "en", "https://two.example/feed"),
-    Source("three", "Três", "pt", "https://three.example/feed"),
+    Source("one", "One", "en", "https://one.example/feed", "US"),
+    Source("two", "Two", "en", "https://two.example/feed", "GB"),
+    Source("three", "Três", "pt", "https://three.example/feed", "BR"),
 ]
+READER = Reader(("en", "pt"))
 
 
 def feed(*titles: str, hours: float = 1) -> str:
@@ -78,7 +81,7 @@ def web(monkeypatch: pytest.MonkeyPatch) -> Web:
 @pytest.fixture
 def room(web: Web, tmp_path: Path):
     store = Store(tmp_path / "wink.db")
-    yield Newsroom(store, SOURCES, ["en", "pt"], no_model)
+    yield Newsroom(store, SOURCES, READER, no_model)
     store.close()
 
 
@@ -127,7 +130,7 @@ def test_sites_learn_nothing_about_the_reader(room: Newsroom, web: Web):
 def test_the_day_is_there_when_wink_opens_again(web: Web, tmp_path: Path):
     for expected in ("out", "kept"):
         store = Store(tmp_path / "wink.db")
-        room = Newsroom(store, SOURCES, ["en", "pt"], no_model)
+        room = Newsroom(store, SOURCES, READER, no_model)
         if expected == "out":
             asyncio.run(room.fly())
         else:
@@ -176,7 +179,9 @@ def test_the_list_of_sites_is_sound():
     sites = technology()
 
     assert len({site.id for site in sites}) == len(sites) > 50
-    assert {site.language for site in sites} == {"en", "pt"}
+    assert {site.language for site in sites} >= {"en", "pt", "es", "fr", "de", "ja", "zh"}
+    assert all(len(site.country) == 2 for site in sites)
+    assert {site.country for site in sites if site.language != "en"} <= set(COUNTRIES)
     assert all(site.feed.startswith("https://") for site in sites)
 
 
@@ -209,7 +214,7 @@ def writing_room(web: Web, tmp_path: Path):
         return [FakeModel("fake")]
 
     store = Store(tmp_path / "wink.db")
-    yield Newsroom(store, SOURCES[:2], ["en"], a_model)
+    yield Newsroom(store, SOURCES[:2], READER, a_model)
     store.close()
 
 
@@ -274,7 +279,7 @@ def test_a_model_that_gets_stuck_gives_way_to_a_lighter_one(
 
     monkeypatch.setattr(newsroom, "TOO_SLOW", 0.05)
     store = Store(tmp_path / "wink.db")
-    room = Newsroom(store, SOURCES[:2], ["en"], both)
+    room = Newsroom(store, SOURCES[:2], READER, both)
 
     asyncio.run(fly_and_write(room))
 
@@ -310,7 +315,7 @@ def test_comes_back_with_the_day_before_every_page_is_told(
         assert [topic.pending for topic in room.today().topics] == [False] * 3
 
     store = Store(tmp_path / "wink.db")
-    room = Newsroom(store, SOURCES[:2], ["en"], a_model)
+    room = Newsroom(store, SOURCES[:2], READER, a_model)
     may_write = asyncio.Event()
     asyncio.run(both())
     store.close()
@@ -335,7 +340,7 @@ def test_tells_the_day_again_when_other_topics_matter(
         return [FakeModel("fake")]
 
     store = Store(tmp_path / "wink.db")
-    room = Newsroom(store, SOURCES[:2], ["en"], a_model)
+    room = Newsroom(store, SOURCES[:2], READER, a_model)
     asyncio.run(fly_and_write(room))
     told = len(FakeModel.asked)
     asyncio.run(fly_and_write(room))
@@ -345,3 +350,41 @@ def test_tells_the_day_again_when_other_topics_matter(
     asyncio.run(fly_and_write(room))
     assert len(FakeModel.asked) == told + 1
     store.close()
+
+
+JAPANESE = Source("four", "四", "ja", "https://four.example/feed", "JP")
+
+
+def test_what_nobody_tells_in_a_known_language_waits_for_wink(web: Web, tmp_path: Path):
+    web.pages["four.example"] = httpx2.Response(200, text=feed("海賊版サイトが閉鎖"))
+
+    async def a_model() -> list[Model]:
+        return [FakeModel("fake")]
+
+    store = Store(tmp_path / "wink.db")
+    silent = Newsroom(store, [*SOURCES, JAPANESE], READER, no_model)
+    asyncio.run(fly_and_write(silent))
+    assert len(silent.today().topics) == 2
+    assert silent.today().countries == 4
+
+    told = Newsroom(store, [*SOURCES, JAPANESE], READER, a_model)
+    FakeModel.says, before = "It closed for good, and nobody was told about it.", FakeModel.says
+    asyncio.run(fly_and_write(told))
+    FakeModel.says = before
+    assert len(told.today().topics) == 3
+    assert {topic.language for topic in told.today().topics} == {"en"}
+    store.close()
+
+
+def test_ordinary_words_are_never_names():
+    said = "The income of Google grew, and income matters. Google pays a tax on income. Google!"
+    words = ordinary_words([Story("x", "a", "en", "", said, datetime.now(UTC))])
+
+    assert "income" in words
+    assert "google" not in words
+
+
+def test_code_inside_a_story_is_never_read_as_words():
+    text = feeds.plain("<p>Lumen</p><script>alert('no')</script><style>p {}</style> won.")
+
+    assert text == "Lumen won."

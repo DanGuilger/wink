@@ -3,30 +3,35 @@
     "id": "morning",
     "name": "The Morning Wire",
     "language": "en",
+    "country": "XA",
     "feed": "http://127.0.0.1:4618/morning"
   },
   {
     "id": "gadget",
     "name": "Gadget Post",
     "language": "en",
+    "country": "XA",
     "feed": "http://127.0.0.1:4618/gadget"
   },
   {
     "id": "circuit",
     "name": "Circuit Daily",
     "language": "en",
+    "country": "XB",
     "feed": "http://127.0.0.1:4618/circuit"
   },
   {
     "id": "harbor",
     "name": "Harbor Technology",
     "language": "en",
+    "country": "XC",
     "feed": "http://127.0.0.1:4618/harbor"
   },
   {
     "id": "closed",
     "name": "Closed Today",
     "language": "en",
+    "country": "XA",
     "feed": "http://127.0.0.1:4618/closed"
   }
 ]

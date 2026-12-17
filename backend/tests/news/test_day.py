@@ -4,24 +4,26 @@ import pytest
 
 from wink.news.day import tell
 from wink.news.promotions import is_promotion
+from wink.news.reader import Reader
 from wink.news.sentences import GLANCE_WORDS, glance
 from wink.news.story import Source, Story
 
 NOW = datetime(2026, 12, 16, 18, tzinfo=UTC)
+SITES = {"a": "en US", "b": "en US", "c": "en GB", "d": "pt BR", "e": "pt BR", "f": "ja JP"}
 SOURCES = {
-    id_: Source(id_, id_.title(), lang, "")
-    for id_, lang in zip("abcde", ("en", "en", "en", "pt", "pt"), strict=True)
+    id_: Source(id_, id_.title(), place[:2], "", place[3:]) for id_, place in SITES.items()
 }
+READER = Reader(("en", "pt"))
 
 
 def story(source: str, title: str, summary: str = "", hours: float = 1) -> Story:
-    language = "pt" if source in "de" else "en"
+    language = SITES[source][:2]
     link = f"https://{source}/{title}"
     return Story(link, source, language, title, summary, NOW - timedelta(hours=hours))
 
 
-def day(*stories: Story, interests: dict[str, bool] | None = None):
-    return tell(stories, SOURCES, ["en", "pt"], interests or {}, NOW)
+def day(*stories: Story, interests: dict[str, bool] | None = None, reader: Reader = READER):
+    return tell(stories, SOURCES, reader, interests or {}, NOW)
 
 
 SKYDIVE = [
@@ -61,6 +63,38 @@ def test_speaks_the_readers_first_language_when_it_can():
     assert {telling.language for telling in topic.tellings} == {"en", "pt"}
 
 
+def test_knows_in_how_many_countries_it_was_told():
+    (topic,) = day(*SKYDIVE)
+
+    assert (topic.sources, topic.countries) == (3, 2)
+
+
+def test_what_happens_where_the_reader_lives_weighs_more():
+    stories = [
+        story("a", "Netflix raises prices in Europe"),
+        story("b", "Netflix prices go up in Europe"),
+        story("c", "Prices of Netflix rise in Europe"),
+        story("d", "Governo sanciona lei que taxa big techs"),
+        story("e", "Lei que taxa big techs: governo sanciona"),
+    ]
+
+    assert "Netflix" in day(*stories)[0].title
+    brazilian = day(*stories, reader=Reader(("en", "pt"), "BR"))
+    assert brazilian[0].title.startswith("Governo")
+    assert len(brazilian) == 2
+
+
+def test_a_language_the_reader_does_not_know_is_only_a_source():
+    (topic,) = day(
+        story("f", "OpenAI、音声でMacを操作する「Skydive」を発表", "音声でMacを操作できる。"),
+        *SKYDIVE,
+    )
+
+    assert topic.language == "en"
+    assert topic.tellings[-1].language == "ja"
+    assert topic.tellings[-1].glance == ""
+
+
 def test_prefers_whoever_says_what_happened_over_a_teaser():
     topics = day(
         story("a", "This Skydive trick lets ChatGPT control a Mac by voice"),
@@ -95,6 +129,10 @@ def test_a_topic_keeps_its_name_when_another_site_joins():
         ("Micron's big Apple memory deal is the latest in a string of wins", False),
         ("Google agrees to $1 billion settlement", False),
         ("Apple fecha acordo bilionário com a Micron", False),
+        ("Bons plans: le Magic Trackpad à 117 €", True),
+        ("Anzeige: Dyson-Sauger nur noch heute", True),
+        ("【本日みつけたお買い得品】10GbE対応のNASキット", True),
+        ("Google zahlt eine Milliarde Dollar wegen KI in Schulen", False),
     ],
 )
 def test_tells_news_from_shopping(title: str, expected: bool):

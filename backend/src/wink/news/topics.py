@@ -2,7 +2,7 @@
 
 Two stories match when they share the rare words of the day. Names and numbers count
 the most, because they survive translation: "Google", "Skydive" and "8.5" read the
-same in English and in Portuguese.
+same in English, in Portuguese and in the middle of a Japanese title.
 """
 
 import math
@@ -13,31 +13,28 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from wink.news.common_words import COMMON, WITHOUT_SPACES
+from wink.news.known_names import in_english
 from wink.news.story import Story
 
-ALIKE = 0.28  # how alike a story and a topic must be to belong together
-ALIKE_TOPICS = 0.32  # and how alike two topics must be to become one
+ALIKE = 0.24  # how alike a story and a topic must be to belong together
+ALIKE_TOPICS = 0.26  # and how alike two topics must be to become one
+TOO_BIG = 16  # stories. More than that is often several things about one company
+ALIKE_INSIDE = 0.14  # enough inside such a topic, where the name they share says nothing
 STRAY = 0.20  # a story less alike than this was dragged in by chance
 NAME_WEIGHT = 2.2
 TITLE_WEIGHT = 2.0
-COMMON = frozenset(
-    """
-    a about after all also am an and any are as at be been before being best but by can could
-    day did do does down during even first for from get gets had has have he her here his how
-    i if in into is it its just last like make makes many may more most much my new next no
-    not now of off on one only or other our out over own says say said see she should so some
-    still such take than that the their them then there these they this those through time to
-    today too two under up us use used users uses using very want was way we week well were
-    what when where which while who why will with would year years yet you your
-    agora ainda alem algo ano anos antes ao aos apos aqui as ate cada com como contra da das de
-    dela dele deles depois desde dia diz do dos e ela ele eles em enquanto entre era essa esse
-    esta estao estar este eu faz fazer foi foram ha hoje isso ja la mais mas mesmo meu muito na
-    nao nas nem no nos nova novas novo novos num numa o onde os ou para pela pelas pelo pelos
-    pode podem por porque qual quando que quem quer se sem ser sera seu seus so sobre sua suas
-    tambem tem ter toda todas todo todos tudo um uma usar uso vai vao veja voce
-    """.split()
+PAIR_WEIGHT = 0.5  # of two characters, where words are written without spaces
+# Chinese, Japanese and Korean. They put names like "Google" right next to their own letters.
+HAN = "\u3005\u3400-\u4dbf\u4e00-\u9fff"
+KATAKANA = "\u30a1-\u30fa\u30fc"
+HANGUL = "\uac00-\ud7a3"
+HIRAGANA = "\u3041-\u309f"  # mostly grammar, so it only separates
+WORD = re.compile(
+    rf"[{HAN}]+|[{KATAKANA}]+|[{HANGUL}]+"
+    rf"|[^\W_{HAN}{KATAKANA}{HANGUL}{HIRAGANA}]+(?:[.,]\d+)*"
 )
-WORD = re.compile(r"[^\W_]+(?:[.,]\d+)*")
+UNSPACED = re.compile(rf"[{HAN}{HANGUL}]{{3,}}")
 
 
 @dataclass(frozen=True)
@@ -60,6 +57,16 @@ Vector = dict[str, float]
 
 def group(stories: Sequence[Story]) -> list[Topic]:
     """Every story in exactly one topic."""
+    topics: list[Topic] = []
+    for topic in _gather(stories, ALIKE, ALIKE_TOPICS):
+        if len(topic.stories) < TOO_BIG:
+            topics.append(topic)
+        else:
+            topics += _gather(topic.stories, ALIKE_INSIDE, ALIKE_INSIDE)
+    return topics
+
+
+def _gather(stories: Sequence[Story], alike: float, alike_topics: float) -> list[Topic]:
     words = [_words(story) for story in stories]
     seen_in = Counter(word for found in words for word in found)
     total = len(stories)
@@ -79,7 +86,7 @@ def group(stories: Sequence[Story]) -> list[Topic]:
     topics_with: defaultdict[str, set[int]] = defaultdict(set)
     for i in order:
         close = {topic for word in _rarest(vectors[i]) for topic in topics_with[word]}
-        best, likeness = -1, ALIKE
+        best, likeness = -1, alike
         for topic in close:
             found = _likeness(vectors[i], centers[topic])
             if found >= likeness:
@@ -92,7 +99,7 @@ def group(stories: Sequence[Story]) -> list[Topic]:
         centers[best] = _unit(_sum(vectors[j] for j in members[best]))
         for word in _rarest(vectors[i]):
             topics_with[word].add(best)
-    members = _join(members, centers, vectors)
+    members = _join(members, centers, vectors, alike_topics)
     members = [part for group_ in members for part in _free_strays(group_, vectors)]
     centers = [_unit(_sum(vectors[j] for j in group_)) for group_ in members]
     return [
@@ -102,7 +109,7 @@ def group(stories: Sequence[Story]) -> list[Topic]:
 
 
 def _join(
-    members: list[list[int]], centers: list[Vector], vectors: list[Vector]
+    members: list[list[int]], centers: list[Vector], vectors: list[Vector], alike: float
 ) -> list[list[int]]:
     """Bring together topics that grew apart, often one in each language."""
     topics = {i: list(group_) for i, group_ in enumerate(members)}
@@ -111,7 +118,7 @@ def _join(
     for i in sorted(topics, key=lambda i: -len(topics[i])):
         near = {j for word in _rarest(center[i]) for j in topics_with[word]}
         best = max(near, key=lambda j: _likeness(center[i], center[j]), default=None)
-        if best is not None and _likeness(center[i], center[best]) >= ALIKE_TOPICS:
+        if best is not None and _likeness(center[i], center[best]) >= alike:
             topics[best] += topics.pop(i)
             center[best] = _unit(_sum(vectors[j] for j in topics[best]))
             i = best
@@ -139,14 +146,20 @@ def _topic(stories: list[Story], vectors: list[Vector], center: Vector) -> Topic
 
 def _words(story: Story) -> Vector:
     words: Vector = {}
-    for text, weight in ((story.title, TITLE_WEIGHT), (story.summary[:300], 1.0)):
-        shouting = text.isupper() or sum(w[0].isupper() for w in text.split()) > 0.6 * len(
-            text.split()
-        )
+    common = COMMON.get(story.language, frozenset[str]())
+    for text, weight in (
+        (in_english(story.title), TITLE_WEIGHT),
+        (in_english(story.summary[:300]), 1.0),
+    ):
+        shouting = story.language not in WITHOUT_SPACES and _is_shouting(text)
         for match in WORD.finditer(text):
             found = match.group()
+            if UNSPACED.match(found):  # no telling where a word ends: every pair counts
+                for i in range(len(found) - 1):
+                    words.setdefault(found[i : i + 2], weight * PAIR_WEIGHT)
+                continue
             word = _plain(found)
-            if len(word) < 2 or word in COMMON:
+            if len(word) < 2 or word in common:
                 continue
             name = any(c.isdigit() for c in found) or (
                 found[0].isupper() and (not shouting or not found.istitle())
@@ -154,6 +167,12 @@ def _words(story: Story) -> Vector:
             value = weight * (NAME_WEIGHT if name and match.start() > 0 else 1.0)
             words[word] = max(words.get(word, 0), value)
     return words
+
+
+def _is_shouting(text: str) -> bool:
+    """A Headline Like This One, where a capital does not mean a name."""
+    words = text.split()
+    return text.isupper() or sum(word[0].isupper() for word in words) > 0.6 * len(words)
 
 
 def _plain(word: str) -> str:

@@ -1,6 +1,6 @@
 # 0008. Every good source, for most people
 
-- Status: Accepted
+- Status: Superseded by 0009
 - Date: 2026-12-16
 
 ## Context
