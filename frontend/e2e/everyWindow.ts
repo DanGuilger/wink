@@ -111,7 +111,6 @@ function stretchWords(): void {
 
 function findProblems(): string[] {
   const problems: string[] = [];
-  const tall = window.innerHeight;
   const wide = window.innerWidth;
   if (document.documentElement.scrollWidth > wide) problems.push("scrolls sideways");
 
@@ -150,18 +149,39 @@ function findProblems(): string[] {
     }
   }
 
+  // Things of one kind are one size, and their parts are on the same lines.
+  const pages = [...document.querySelectorAll<HTMLElement>("article")];
+  const sizes = new Set(pages.map((page) => Math.round(page.getBoundingClientRect().width)));
+  if (sizes.size > 1) problems.push(`pages have ${sizes.size} widths`);
+  const rows = Map.groupBy(pages, (page) => Math.round(page.getBoundingClientRect().top));
+  for (const row of rows.values()) {
+    const lines = row.map((page) =>
+      [page, ...page.children]
+        .filter((part) => part.getBoundingClientRect().height > 0)
+        .flatMap((part) => {
+          const { top: start, bottom } = part.getBoundingClientRect();
+          return part === page ? [start, bottom] : start;
+        })
+        .map(Math.round)
+        .join(" "),
+    );
+    if (new Set(lines).size > 1)
+      problems.push(`neighbors do not line up: ${lines.join(" | ")}`);
+  }
+
   // Where the pigeon stands in the studio's frame: see scene/rooftop.css.
   const frame = document.querySelector(".rooftop-frame")?.getBoundingClientRect();
-  if (frame && tall >= 560) {
+  if (frame && frame.height > 0) {
     const pigeon = new DOMRect(
       frame.left + frame.width * 0.41,
-      frame.top + frame.height * 0.29,
+      frame.top + window.scrollY + frame.height * 0.29,
       frame.width * 0.36,
       frame.height * 0.61,
     );
-    if (pigeon.left < 0 || pigeon.right > wide || pigeon.top < 0 || pigeon.bottom > tall) {
+    if (pigeon.left < 0 || pigeon.right > wide || pigeon.top < 0) {
       problems.push("the pigeon is cut off");
     }
+    if (pigeon.height < 130) problems.push("the pigeon is tiny");
     for (const { name, box } of pieces) {
       if (overlap(box, pigeon)) problems.push(`${name} is over the pigeon`);
     }

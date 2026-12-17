@@ -4,23 +4,23 @@ import { pigeon } from "../pigeon/attention.ts";
 import { ago } from "../text/ago.ts";
 import { text } from "../text/text.ts";
 import { letGo, rearrange } from "./delivery.ts";
-
-const TELLINGS = 6;
+import { Sources } from "./Sources.tsx";
 
 interface TopicCardProps {
   topic: Topic;
-  lead?: boolean;
   still: boolean;
   onSay: (interested: boolean | null) => void;
 }
 
-/** Something that happened: a page that unfolds, is kept, or falls away. */
-export function TopicCard({ topic, lead = false, still, onSay }: TopicCardProps) {
+/** Something that happened. Every page has the same parts in the same places: who tells
+    it, the title, what happened, and what can be done. Unfolded, the text goes on. */
+export function TopicCard({ topic, still, onSay }: TopicCardProps) {
   const page = useRef<HTMLElement>(null);
-  const details = useId();
+  const whole = useId();
   const [open, setOpen] = useState(false);
   const [gone, setGone] = useState(false);
   const [kept, setKept] = useState(topic.interested === true);
+  const name = { viewTransitionName: `topic-${topic.id}` };
 
   async function drop() {
     pigeon.gesture("no");
@@ -31,8 +31,8 @@ export function TopicCard({ topic, lead = false, still, onSay }: TopicCardProps)
 
   if (gone) {
     return (
-      <div className="dropped">
-        <span>{text("topic.less")}</span>
+      <div className="dropped" style={name}>
+        <p>{text("topic.less")}</p>
         <button
           type="button"
           className="bare"
@@ -52,28 +52,30 @@ export function TopicCard({ topic, lead = false, still, onSay }: TopicCardProps)
       ref={page}
       className="topic"
       data-topic={topic.id}
-      data-lead={lead || undefined}
       data-open={open || undefined}
       data-kept={kept || undefined}
-      lang={topic.language}
-      style={{ viewTransitionName: `topic-${topic.id}` }}
+      style={name}
     >
-      <p className="topic-told" lang="en">
+      <p className="topic-told">
         {topic.sources === 1
           ? text("topic.told.one", { source: topic.tellings[0]?.source ?? "" })
           : text("topic.told", { count: topic.sources })}
         {" · "}
         {ago(new Date(topic.latest))}
       </p>
-      <h2>{topic.title}</h2>
-      {topic.glance && <p className="topic-glance">{topic.glance}</p>}
-      {open && <Tellings id={details} topic={topic} />}
-      <div className="topic-actions" lang="en">
+      <h3 lang={topic.language}>{topic.title}</h3>
+      <p className="topic-short" lang={topic.language}>
+        {topic.glance}
+      </p>
+      <div className="topic-whole" id={whole}>
+        {open && <Whole topic={topic} />}
+      </div>
+      <div className="topic-actions">
         <button
           type="button"
-          className={lead ? "button" : "button button-quiet"}
+          className="button button-quiet"
           aria-expanded={open}
-          aria-controls={open ? details : undefined}
+          aria-controls={whole}
           onClick={() => {
             if (!open) pigeon.gesture("listen");
             rearrange(() => setOpen(!open), still);
@@ -99,34 +101,25 @@ export function TopicCard({ topic, lead = false, still, onSay }: TopicCardProps)
   );
 }
 
-function Tellings({ id, topic }: { id: string; topic: Topic }) {
-  const shown = topic.tellings.slice(0, TELLINGS);
-  const others = topic.tellings.slice(TELLINGS);
+/** The topic from beginning to end, and only then where it comes from. */
+function Whole({ topic }: { topic: Topic }) {
   return (
-    <section id={id} className="tellings">
-      <h3 lang="en">{text("topic.tellings")}</h3>
-      <ul>
-        {shown.map((telling) => (
-          <li key={telling.link} lang={telling.language}>
-            <a href={telling.link} target="_blank" rel="noreferrer">
-              <span className="telling-source">{telling.source}</span>
-              <span className="telling-title">{telling.title}</span>
-              {telling.glance && telling.glance !== topic.glance && (
-                <span className="telling-glance">{telling.glance}</span>
-              )}
-            </a>
-          </li>
-        ))}
-      </ul>
-      {others.length > 0 && (
-        <p lang="en">
-          {text("topic.moreSites", {
-            count: others.length,
-            names: others.map((telling) => telling.source).join(", "),
-          })}
-        </p>
-      )}
-    </section>
+    <div className="unfolding">
+      <div className="prose" lang={topic.language}>
+        {topic.text.length > 0
+          ? topic.text.map((paragraph) => <p key={paragraph}>{paragraph}</p>)
+          : // Without a model, the sites tell it one after the other, each under its name.
+            topic.tellings
+              .filter((telling) => telling.glance && telling.glance !== topic.glance)
+              .slice(0, 5)
+              .map((telling) => (
+                <p key={telling.link} lang={telling.language}>
+                  <b>{text("topic.says", { source: telling.source })}</b> {telling.glance}
+                </p>
+              ))}
+      </div>
+      <Sources tellings={topic.tellings} />
+    </div>
   );
 }
 

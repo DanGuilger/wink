@@ -19,8 +19,14 @@ Every screen keeps these, in every window from 400 × 600 up, and at 200% zoom:
    made for reading stays at 17 px: a larger window shows more news, not larger
    letters.
 
-`inEveryWindow`, in `frontend/e2e/everyWindow.ts`, checks the first four in 13
-windows. **Every new screen goes through it** before it enters the app.
+6. **One kind of thing has one size.** Pages of the same kind are as wide and as tall as
+   each other, and their parts (who tells it, title, text, actions) are on the same
+   lines, whatever the words are.
+7. **What moves keeps the promises too**, in every frame and not only when it stops.
+
+`inEveryWindow`, in `frontend/e2e/everyWindow.ts`, checks all but the fifth and the last
+in 13 windows. **Every new screen goes through it** before it enters the app. What flies
+is checked in movement by `flights.spec.ts`.
 
 ## Shapes
 
@@ -36,10 +42,14 @@ The breaking point comes from the shape of the window, not from a list of device
 
 - Place things by relation, such as "above the pigeon", and never by a fixed
   position that happens to work.
+- Neighbors share the rows of one grid (`subgrid`), instead of each one finding its own
+  height.
 - Use the sizes in `frontend/src/styles/base.css`, which follow the window.
 - Pictures that fill the window carry extra around the edges, so that there is
   always something to show. The rooftop has 60% more at each side and above.
-- A topic says enough to judge it at a glance, about ten seconds of reading: a title
-  and up to 40 words, always whole sentences. The rest unfolds.
+- News is running text, never a list of fragments. A page says what happened in one
+  paragraph of 45 to 60 words that stands on its own: about fifteen seconds. Unfolded,
+  the same text goes on, and the sources come at the end.
+- The day opens with its summary, to be read in under a minute.
 - Nothing moves to make room for something that arrives late: its place is kept
   from the start.

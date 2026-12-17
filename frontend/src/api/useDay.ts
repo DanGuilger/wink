@@ -5,7 +5,7 @@ import type { components, paths } from "./schema.ts";
 export type Day = components["schemas"]["Day"];
 export type Topic = components["schemas"]["TopicOfTheDay"];
 
-const WHILE_OUT_MS = 700;
+const WHILE_BUSY_MS = 700;
 const WHILE_BACK_MS = 30_000;
 const RETRY_MS = 5000;
 
@@ -18,7 +18,7 @@ interface Newsroom {
   say: (topic: string, interested: boolean | null) => void;
 }
 
-/** Keeps up with the day: often while Wink is out, and now and then when it is back. */
+/** Keeps up with the day: often while Wink is busy, and now and then when it is not. */
 export function useDay(): Newsroom {
   const [day, setDay] = useState<Day>();
   const [asleep, setAsleep] = useState(false);
@@ -35,7 +35,8 @@ export function useDay(): Newsroom {
       if (stopped) return;
       setAsleep(!data);
       if (data) setDay(data);
-      const wait = data?.wink === "out" ? WHILE_OUT_MS : WHILE_BACK_MS;
+      const busy = data && (data.wink === "out" || data.told < data.to_tell);
+      const wait = busy ? WHILE_BUSY_MS : WHILE_BACK_MS;
       next = setTimeout(ask, data ? wait : RETRY_MS);
     }
     askNow.current = ask;

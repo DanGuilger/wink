@@ -102,12 +102,18 @@ export interface components {
             sites: number;
             /** Visited */
             visited: number;
+            /** To Tell */
+            to_tell: number;
+            /** Told */
+            told: number;
             /** Read */
             read: number;
             /** Updated */
             updated: string | null;
             /** Online */
             online: boolean;
+            /** Summary */
+            summary: string[];
             /** Topics */
             topics: components["schemas"]["TopicOfTheDay"][];
         };
@@ -155,6 +161,8 @@ export interface components {
             title: string;
             /** Glance */
             glance: string;
+            /** Text */
+            text: string[];
             /** Language */
             language: string;
             /** Sources */

@@ -31,7 +31,7 @@ Wink takes part in what happens on screen:
 | Say a topic interests you | Nods and winks |
 | Say it does not | Shakes its head and ruffles, while the page falls |
 | Unfold a topic | Leans its head to listen |
-| Scroll down | Comes along and perches on the bar above the topics |
+| Scroll down | Flies from the rooftop to the bar above the topics, and back when you return |
 | Do nothing | Stands still, and glances around once in a while |
 
 ## Rules
@@ -40,6 +40,8 @@ Wink takes part in what happens on screen:
   kept.
 - **It answers you, never the news.** It does not look happy or sad about what
   happened, and never sits on a story.
+- **There is only one.** It is never in two places, and goes from one to another by
+  flying, in sight all the way. Only the edge of the window can hide it.
 - Its gestures are short, never block anything and never ask for attention.
 - It never looks sad to bring you back.
 - It never gets clothes, hands or speech bubbles.

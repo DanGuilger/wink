@@ -5,15 +5,16 @@ import wordmarkLight from "../../../docs/brand/assets/wordmark-fold-light.svg";
 import { type Day, type Topic, useDay } from "../api/useDay.ts";
 import { pigeon } from "../pigeon/attention.ts";
 import type { Moment } from "../pigeon/flight.ts";
-import { Rooftop, useReducedMotion } from "../scene/Rooftop.tsx";
+import { Pigeon, useReducedMotion } from "../pigeon/Pigeon.tsx";
+import { Rooftop } from "../scene/Rooftop.tsx";
 import { useSky } from "../scene/sky.ts";
+import { ago } from "../text/ago.ts";
 import { text } from "../text/text.ts";
 import { deliver, rearrange } from "./delivery.ts";
-import { Railing } from "./Railing.tsx";
 import { TopicCard } from "./TopicCard.tsx";
 import "./day.css";
 
-const ALSO = 9; // after the first three
+const TODAY = 8; // an even number, so the pages always pair up
 // Where the wings are in the studio's frame when the pages leave them.
 const WINGS = { x: 0.5, y: 0.45 };
 
@@ -21,95 +22,102 @@ export function DayScreen() {
   const sky = useSky();
   const { day, asleep, sendOut, say } = useDay();
   const prefersStill = useReducedMotion();
-  const [picture, setPicture] = useState(false);
-  const still = prefersStill || picture;
+  const [cannotDraw, setCannotDraw] = useState(false);
+  const still = prefersStill || cannotDraw;
   const top = useRef<HTMLElement>(null);
-  const feed = useRef<HTMLDivElement>(null);
-  const words = useRef<HTMLDivElement>(null);
-  const { shown, home, startsHome, onMoment, leave } = useDelivery(day, still, feed, top);
+  const roof = useRef<HTMLDivElement>(null);
+  const railing = useRef<HTMLElement>(null);
+  const screen = useRef<HTMLElement>(null);
+  const { shown, home, startsHome, onMoment, leave } = useDelivery(day, still, screen, roof);
   const [smaller, setSmaller] = useState(false);
-  const onPicture = useCallback(() => setPicture(true), []);
+  const onCannotDraw = useCallback(() => setCannotDraw(true), []);
   useAttention();
-  useWordsEnd(top, words);
 
-  const [lead, ...others] = shown?.topics ?? [];
-  const card = (topic: Topic, isLead = false) => (
-    <TopicCard
-      key={topic.id}
-      topic={topic}
-      lead={isLead}
-      still={still}
-      onSay={(interested) => say(topic.id, interested)}
-    />
-  );
-  const said = headline(day, shown);
+  const topics = shown?.topics ?? [];
+  const pages = smaller ? topics : topics.slice(0, TODAY);
+  const said = onTheSky(day, shown);
 
   return (
-    <main className="day" data-sky={sky}>
+    <main ref={screen} className="day" data-sky={sky}>
       <header ref={top} className="day-top">
-        <Rooftop
-          sky={sky}
-          home={home}
-          startsHome={startsHome}
-          onMoment={onMoment}
-          onPicture={onPicture}
-        />
-        <div ref={words} className="day-words">
+        <Rooftop sky={sky} frame={roof} withPigeon={still && home} />
+        <div className="day-words">
           <img
             className="day-wordmark"
             src={sky === "night" ? wordmarkDark : wordmarkLight}
             alt="Wink"
           />
           {said && (
-            <>
+            <div className="day-sky">
               <h1>{said.title}</h1>
               <p role="status">{said.line}</p>
-            </>
+            </div>
           )}
-          {shown && (
-            <button
-              type="button"
-              className="button"
-              aria-disabled={!home}
-              onClick={() => {
-                if (!home) return;
-                leave();
-                sendOut();
-              }}
-            >
-              {text("day.sendOut")}
-            </button>
+          {shown && topics.length > 0 && (
+            <Summary
+              day={day ?? shown}
+              shown={shown}
+              onSendOut={
+                home
+                  ? () => {
+                      leave();
+                      sendOut();
+                    }
+                  : undefined
+              }
+            />
           )}
         </div>
       </header>
-      <Railing sky={sky} top={top} still={still} />
-      <div className="day-feed" ref={feed}>
-        {lead && card(lead, true)}
-        {others.slice(0, 2).map((topic) => card(topic))}
-        {others.length > 2 && <h2 className="day-also">{text("day.also")}</h2>}
-        {others.slice(2, 2 + ALSO).map((topic) => card(topic))}
-        {smaller && others.slice(2 + ALSO).map((topic) => card(topic))}
-      </div>
-      {lead && (
-        <footer className="day-end">
-          <img src={symbol} alt="" />
-          <div>
-            <p className="day-end-title">{text("day.end")}</p>
-            <p>{text("day.end.next")}</p>
-            {others.length > 2 + ALSO && (
-              <button
-                type="button"
-                className="bare"
-                aria-expanded={smaller}
-                onClick={() => rearrange(() => setSmaller(!smaller), still)}
-              >
-                {smaller
-                  ? text("day.smaller.hide")
-                  : text("day.smaller.show", { count: others.length - 2 - ALSO })}
-              </button>
-            )}
-          </div>
-        </footer>
+      <nav ref={railing} className="railing">
+        <ul>
+          <li aria-current="page">{text("theme.technology")}</li>
+        </ul>
+      </nav>
+      {topics.length > 0 && (
+        <>
+          <section className="day-feed" aria-label={text("day.topics")}>
+            {pages.map((topic: Topic) => (
+              <TopicCard
+                key={topic.id}
+                topic={topic}
+                still={still}
+                onSay={(interested) => say(topic.id, interested)}
+              />
+            ))}
+          </section>
+          <footer className="day-end">
+            <img src={symbol} alt="" />
+            <div>
+              <p className="day-end-title">{text("day.end")}</p>
+              <p>{text("day.end.next")}</p>
+              {topics.length > TODAY && (
+                <button
+                  type="button"
+                  className="bare"
+                  aria-expanded={smaller}
+                  onClick={() => rearrange(() => setSmaller(!smaller), still)}
+                >
+                  {smaller
+                    ? text("day.smaller.hide")
+                    : text("day.smaller.show", { count: topics.length - TODAY })}
+                </button>
+              )}
+            </div>
+          </footer>
+        </>
+      )}
+      {!still && startsHome !== undefined && (
+        <Pigeon
+          sky={sky}
+          home={home}
+          startsHome={startsHome}
+          top={top}
+          roof={roof}
+          railing={railing}
+          onMoment={onMoment}
+          onCannotDraw={onCannotDraw}
+        />
       )}
       {asleep && (
         <p className="notice day-notice" role="alert">
@@ -120,15 +128,73 @@ export function DayScreen() {
   );
 }
 
-function headline(day: Day | undefined, shown: Day | undefined) {
-  if (!day) return undefined;
-  const { sites, visited } = day;
-  if (shown?.topics.length) {
-    const line =
-      day.wink === "out"
-        ? text("day.again", { visited, sites })
-        : text("day.read", { stories: shown.read.toLocaleString("en"), sites });
-    return { title: text("day.title"), line };
+interface SummaryProps {
+  /** How Wink is doing now. */
+  day: Day;
+  /** What it brought last. */
+  shown: Day;
+  onSendOut: (() => void) | undefined;
+}
+
+/** The whole day, to be read in a minute: the first page Wink brings. */
+function Summary({ day, shown, onSendOut }: SummaryProps) {
+  // Until the day is told as a whole, the biggest topics stand one after the other.
+  const biggest = shown.topics.slice(0, 4);
+  const paragraphs =
+    shown.summary.length > 0
+      ? shown.summary
+      : biggest.map((topic) => topic.glance || `${topic.title}.`);
+  const borrowed = shown.summary.length === 0 && biggest.some((topic) => !topic.text.length);
+  return (
+    <section className="summary" data-topic="summary" aria-labelledby="summary-title">
+      <h1 id="summary-title">{text("day.title")}</h1>
+      <div className="prose">
+        {paragraphs.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
+      {borrowed && (
+        <p className="summary-note">
+          {day.told < day.to_tell
+            ? text("day.stillTelling", { told: day.told, topics: day.to_tell })
+            : text("day.noModel")}
+        </p>
+      )}
+      <div className="summary-foot">
+        <p role="status">{progress(day, shown)}</p>
+        <button
+          type="button"
+          className="bare"
+          aria-disabled={!onSendOut}
+          onClick={() => onSendOut?.()}
+        >
+          {text("day.sendOut")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function progress(day: Day, shown: Day): string {
+  const { sites, visited, told, to_tell: topics } = day;
+  if (day.wink === "out") {
+    return visited < sites
+      ? text("day.again", { visited, sites })
+      : text("day.again.telling", { told, topics });
+  }
+  return text("day.read", {
+    stories: shown.read.toLocaleString("en"),
+    sites,
+    ago: ago(shown.updated ? new Date(shown.updated) : new Date()),
+  });
+}
+
+/** What to say while there is no page to read. */
+function onTheSky(day: Day | undefined, shown: Day | undefined) {
+  if (!day || shown?.topics.length) return undefined;
+  const { sites, visited, told, to_tell: topics } = day;
+  if (day.wink === "out" && visited >= sites && topics > 0) {
+    return { title: text("day.telling.title"), line: text("day.telling", { told, topics }) };
   }
   if (day.wink === "out" || day.topics.length) {
     return { title: text("day.out.title"), line: text("day.out", { visited, sites }) };
@@ -137,17 +203,12 @@ function headline(day: Day | undefined, shown: Day | undefined) {
   return { title: text("day.lost.title"), line: text("day.lost", { sites }) };
 }
 
-/** A page let go stays where it fell until the next delivery, to be brought back. */
-function withoutLetGo(day: Day): Day {
-  return { ...day, topics: day.topics.filter((topic) => topic.interested !== false) };
-}
-
 /** What is on screen changes only when the pigeon brings it. */
 function useDelivery(
   day: Day | undefined,
   still: boolean,
-  feed: React.RefObject<HTMLElement | null>,
-  top: React.RefObject<HTMLElement | null>,
+  screen: React.RefObject<HTMLElement | null>,
+  roof: React.RefObject<HTMLElement | null>,
 ) {
   const [shown, setShown] = useState<Day>();
   const [startsHome, setStartsHome] = useState<boolean>();
@@ -164,10 +225,11 @@ function useDelivery(
     const kept = day.topics.length > 0;
     // Yesterday's pages, or the ones from an hour ago, are there before it goes out.
     if (startsHome === undefined) {
-      setStartsHome(kept);
-      if (kept) setShown(withoutLetGo(day));
-    } else if (still && day.wink === "back") {
-      setShown(withoutLetGo(day));
+      setStartsHome(kept && day.wink === "back");
+      if (kept && day.wink === "back") setShown(withoutLetGo(day));
+    } else if (day.wink === "back") {
+      // Pages of this same delivery can still get their words, on slower computers.
+      setShown((now) => (still ? withoutLetGo(day) : now && retold(now, day)));
     }
   }, [day, startsHome, still]);
 
@@ -175,27 +237,43 @@ function useDelivery(
     (moment: Moment) => {
       if (moment === "gone") setSent(false);
       if (moment !== "delivers" || !latest.current) return;
-      const before = feed.current?.querySelectorAll<HTMLElement>("[data-topic]") ?? [];
+      const before = screen.current?.querySelectorAll<HTMLElement>("[data-topic]") ?? [];
       carrying.current = new Set([...before].map((page) => page.dataset.topic ?? ""));
       setShown(withoutLetGo(latest.current));
     },
-    [feed],
+    [screen],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new pages are on screen
   useLayoutEffect(() => {
     const known = carrying.current;
-    const frame = top.current?.querySelector(".rooftop-frame")?.getBoundingClientRect();
+    const frame = roof.current?.getBoundingClientRect();
     carrying.current = undefined;
-    if (!known || !frame || !feed.current) return;
-    const pages = [...feed.current.querySelectorAll<HTMLElement>("[data-topic]")];
+    if (!known || !frame || !screen.current) return;
+    const pages = [...screen.current.querySelectorAll<HTMLElement>("[data-topic]")];
     deliver(
       pages.filter((page) => !known.has(page.dataset.topic ?? "")),
       { x: frame.left + frame.width * WINGS.x, y: frame.top + frame.height * WINGS.y },
     );
-  }, [shown, feed, top]);
+  }, [shown, screen, roof]);
 
   return { shown, home, startsHome, onMoment, leave };
+}
+
+/** A page let go stays where it fell until the next delivery, to be brought back. */
+function withoutLetGo(day: Day): Day {
+  return { ...day, topics: day.topics.filter((topic) => topic.interested !== false) };
+}
+
+/** The same pages in the same places, with what was written meanwhile. */
+function retold(shown: Day, day: Day): Day {
+  if (shown.updated !== day.updated) return shown;
+  const topics = new Map(day.topics.map((topic) => [topic.id, topic]));
+  return {
+    ...shown,
+    summary: day.summary,
+    topics: shown.topics.map((topic) => topics.get(topic.id) ?? topic),
+  };
 }
 
 /** The pigeon looks where the reader does, with the pointer or the keyboard. */
@@ -219,23 +297,4 @@ function useAttention(): void {
       window.removeEventListener("focusin", focus);
     };
   }, []);
-}
-
-/** Tells the scene where the words end, so the pigeon stays below them however long
-    they are in another language or size. */
-function useWordsEnd(
-  top: React.RefObject<HTMLElement | null>,
-  words: React.RefObject<HTMLElement | null>,
-): void {
-  useLayoutEffect(() => {
-    const [whole, said] = [top.current, words.current];
-    if (!whole || !said) return;
-    const measure = () => {
-      whole.style.setProperty("--words", `${said.offsetTop + said.offsetHeight}px`);
-    };
-    const resized = new ResizeObserver(measure);
-    resized.observe(said);
-    measure();
-    return () => resized.disconnect();
-  }, [top, words]);
 }

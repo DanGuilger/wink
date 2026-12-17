@@ -1,5 +1,5 @@
-// The internet of the browser tests: a few made-up sites, always with news from the last
-// hours. Nothing here is real.
+// The world of the browser tests: a few made-up sites, always with news from the last
+// hours, and a made-up model. Nothing here is real.
 
 import { createServer } from "node:http";
 
@@ -65,14 +65,47 @@ const STORIES: Record<string, [title: string, summary: string][]> = {
   ],
 };
 
-createServer((request, response) => {
-  const site = request.url?.slice(1) ?? "";
-  if (!site) return void response.end("ready");
-  const stories = STORIES[site];
+/** A made-up model, which answers at once and only repeats what it was given. */
+function tell(request: string): Record<string, string> {
+  if (request.includes("SOURCE 1")) {
+    const told = request
+      .split("\n\nTell this story")[0]
+      ?.split(/SOURCE \d+: .*\n/)
+      .slice(1)
+      .map((source) => source.trim().split("\n")) as string[][];
+    const facts = told.map((lines) => lines[1] ?? "").join(" ");
+    return {
+      title: told[0]?.[0] ?? "",
+      happened: `${facts} ${facts}`.split(" ").slice(0, 52).join(" "),
+      context: facts,
+      ahead: facts.split(" ").slice(0, 34).join(" "),
+    };
+  }
+  const topics = [...request.matchAll(/^\d+\. (.*)$/gm)].map((found) => found[1] ?? "");
+  const sentence = (text: string) => text.split(". ").slice(0, 2).join(". ");
+  return {
+    first: topics.slice(0, 2).map(sentence).join(" "),
+    second: topics.slice(2, 5).map(sentence).join(" "),
+  };
+}
+
+createServer(async (request, response) => {
+  const path = request.url?.slice(1) ?? "";
+  if (!path) return void response.end("ready");
+  if (path === "v1/models") {
+    return void response.end(JSON.stringify({ data: [{ id: "gemma4:e2b" }] }));
+  }
+  if (path === "v1/chat/completions") {
+    let body = "";
+    for await (const part of request) body += part;
+    const content = JSON.stringify(tell(JSON.parse(body).messages[1].content));
+    return void response.end(JSON.stringify({ choices: [{ message: { content } }] }));
+  }
+  const stories = STORIES[path];
   if (!stories) return void response.writeHead(503).end();
   const items = stories.map(([title, summary], i) => {
     const when = new Date(Date.now() - (i + 1) * HOUR).toUTCString();
-    const link = `http://127.0.0.1:4618/${site}/${i}`;
+    const link = `http://127.0.0.1:4618/${path}/${i}`;
     return `<item><title>${title}</title><link>${link}</link><description>${summary}</description><pubDate>${when}</pubDate></item>`;
   });
   response.setHeader("Content-Type", "application/rss+xml");

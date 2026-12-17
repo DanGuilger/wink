@@ -28,12 +28,21 @@ The window draws as smoothly as Chrome: 4.3 ms per frame on the GPU profile.
 
 ## The news
 
-Reading 67 sites took 5 seconds, and putting 1,300 stories into topics 0.15 seconds, on
-the GPU profile. Sites that have nothing new answer without sending anything.
+| On the GPU profile | |
+|---|---|
+| Reading 67 sites | 5 s |
+| Putting 1,300 stories into topics | 0.15 s |
+| Telling the first 8 topics and the day, with gemma4:12b | 25 to 35 s |
+| The same with gemma4:e2b | about 8 s |
+
+Only what is new is told again. If another program takes the graphics card and a topic
+passes 15 seconds, Wink goes on with the lighter model. On the modest profile a topic
+takes about half a minute, so Wink comes back with the words of the sites and replaces
+them as it writes.
 
 ## Memory
 
-About 570 MB with the window open, 2026-12-16, GPU profile. Windows counts the
+About 620 MB with the window open, 2026-12-16, GPU profile. Windows counts the
 parts the processes share more than once, so the real figure is lower. Most of
 it is Edge's engine.
 

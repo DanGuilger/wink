@@ -1,0 +1,10 @@
+/* A sheet of glass over the screen, where the pigeon is drawn. It is as large as the
+   window, so wherever it flies, only the edge of the window can hide it. */
+.pigeon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  width: 100%;
+  pointer-events: none;
+}
