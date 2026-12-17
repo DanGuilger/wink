@@ -227,6 +227,20 @@ test("tells the back end what interests the reader, and what does not", async ()
   expect(screen.getAllByRole("article")).toHaveLength(2);
 });
 
+test("a page let go can be brought back until the next trip", async () => {
+  await open(back(topic("a"), topic("b")));
+  const [a] = screen.getAllByRole("article") as [HTMLElement];
+  fireEvent.click(within(a).getByRole("button", { name: "Not for me" }));
+
+  answer = { ...(answer as Day), topics: [topic("a", 1, { interested: false }), topic("b")] };
+  await pass(30_000);
+  expect(screen.getByRole("button", { name: "Bring it back" })).toBeVisible();
+
+  answer = { ...answer, updated: new Date(Date.now() + 1000).toISOString() };
+  await pass(30_000);
+  expect(screen.queryByRole("button", { name: "Bring it back" })).toBeNull();
+});
+
 test("leaves out what the reader let go before", async () => {
   await open(back(topic("a"), topic("b", 1, { interested: false })));
 

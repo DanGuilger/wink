@@ -278,7 +278,10 @@ function useDelivery(
       if (kept && day.wink === "back") setShown(withoutLetGo(day));
     } else if (day.wink === "back") {
       // The summary comes first, and each page as soon as it is written.
-      if (still) setShown(withoutLetGo(day));
+      if (still)
+        setShown((now) =>
+          now?.updated === day.updated ? retold(now, day) : withoutLetGo(day),
+        );
       else bring((now) => now && retold(now, day));
     }
   }, [day, startsHome, still, bring]);
