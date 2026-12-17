@@ -62,7 +62,7 @@ Know what happened today, before any model.
   all of them at the end ([measured](performance.md#the-news)).
 - [x] The pigeon as a character: it goes out for the news, brings the pages, looks
   where you look and answers what you say.
-- [ ] Wink says when a site stopped answering days ago.
+- [x] Wink says when a site stopped answering days ago.
 - [ ] The first Windows installer around `Wink.exe`, with a shortcut in the Start
   menu. It brings Edge's engine to the few computers without it.
 - [ ] release-please, postponed from block 0 because `0.1` is the first version

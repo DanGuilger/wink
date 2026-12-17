@@ -13,7 +13,7 @@ from wink.news import articles, feeds, newsroom
 from wink.news.model import Model
 from wink.news.newsroom import Newsroom, ordinary_words, technology
 from wink.news.reader import Reader
-from wink.news.store import KEEP, Store
+from wink.news.store import KEEP, SILENT_AFTER, Store
 from wink.news.story import Source, Story
 from wink.news.writer import COUNTRIES
 
@@ -374,6 +374,39 @@ def test_what_nobody_tells_in_a_known_language_waits_for_wink(web: Web, tmp_path
     assert len(told.today().topics) == 3
     assert {topic.language for topic in told.today().topics} == {"en"}
     store.close()
+
+
+def test_says_which_site_stopped_answering(
+    room: Newsroom, web: Web, monkeypatch: pytest.MonkeyPatch
+):
+    asyncio.run(room.fly())
+    web.pages["one.example"] = httpx2.Response(500)
+    monkeypatch.setattr(newsroom, "SILENT", timedelta())
+
+    for _ in range(SILENT_AFTER - 1):
+        asyncio.run(room.fly())
+    assert room.today().silent == []
+    asyncio.run(room.fly())
+    assert room.today().silent == ["One"]
+
+    web.pages["one.example"] = httpx2.Response(200, text=feed("Adobe is back"))
+    asyncio.run(room.fly())
+    assert room.today().silent == []
+
+
+def test_being_offline_is_not_the_fault_of_the_sites(
+    room: Newsroom, web: Web, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(newsroom, "SILENT", timedelta())
+    web.pages.clear()
+    for host in ("one", "two", "three"):
+        web.pages[f"{host}.example"] = httpx2.ConnectError("no network")
+
+    for _ in range(SILENT_AFTER + 1):
+        asyncio.run(room.fly())
+
+    assert not room.today().online
+    assert room.today().silent == []
 
 
 def test_ordinary_words_are_never_names():

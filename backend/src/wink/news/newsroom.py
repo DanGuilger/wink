@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from wink.news import day, model, writer
 from wink.news.articles import words_of
-from wink.news.feeds import read_all
+from wink.news.feeds import Reading, read_all
 from wink.news.model import Model, NoAnswer
 from wink.news.reader import INTERFACE_LANGUAGE, Reader, of_this_computer
 from wink.news.store import Store
@@ -32,6 +32,7 @@ QUICK = 8.0  # seconds to tell a topic
 WAIT_FOR_SUMMARY = 75.0  # seconds. After that, Wink comes back and goes on writing here
 READ_SITES = 3  # of each topic
 TOO_SLOW = 20.0  # seconds for an answer, when a lighter model could give it
+SILENT = timedelta(days=2)  # without an answer, before Wink says so
 GREW = 1.5  # how much a topic grows before it is told again
 WHOLE_DAY = "day"
 WORD = re.compile(r"\b[A-Za-z][a-z]{2,}\b")
@@ -51,6 +52,7 @@ class Day(BaseModel):
     read: int  # stories of the last day
     updated: datetime | None
     online: bool  # whether any site answered in the last flight
+    silent: list[str]  # sites that stopped answering days ago
     summary: list[str]  # the day in a few paragraphs, with **marks**. Empty without a model
     topics: list[day.TopicOfTheDay]
 
@@ -98,6 +100,7 @@ class Newsroom:
         self._read = 0
         self._ordinary: frozenset[str] = frozenset()
         self._online = True
+        self._silent: list[str] = []
 
     def today(self) -> Day:
         return Day(
@@ -110,6 +113,7 @@ class Newsroom:
             read=self._read,
             updated=self._updated,
             online=self._online,
+            silent=self._silent,
             summary=self._summary.text,
             topics=[topic for topic in self._topics if self._can_read(topic)],
         )
@@ -137,15 +141,22 @@ class Newsroom:
         self._awake = self._out = True
         self._visited, self._told, self._to_tell = 0, 0, 0
         answers = 0
+        failed: list[Reading] = []
         try:
             if self._writing:
                 self._writing.cancel()
             # The model takes as long to wake up as the sites take to answer.
             waking = asyncio.create_task(self._wake_a_teller())
             async for reading in read_all(self.sources, self._store.stamps()):
-                self._store.keep(reading)
+                if reading.problem:
+                    failed.append(reading)
+                else:
+                    self._store.keep(reading)
+                    answers += 1
                 self._visited += 1
-                answers += not reading.problem
+            if answers:  # otherwise it is this computer that is offline, not the sites
+                for reading in failed:
+                    self._store.keep(reading)
             self._store.forget_old()
             await asyncio.to_thread(self.prepare)
             self._online = answers > 0
@@ -183,6 +194,8 @@ class Newsroom:
         self._summary = Summary()
         if WHOLE_DAY in known:
             self._summary = Summary.model_validate_json(known[WHOLE_DAY][1])
+        silent = self._store.silent(now - SILENT)
+        self._silent = [self._by_id[id_].name for id_ in silent if id_ in self._by_id]
         self._read = sum(now - story.published < timedelta(days=1) for story in stories)
 
     async def _write(self, waking: asyncio.Task[None], summary: asyncio.Event) -> None:

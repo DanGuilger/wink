@@ -11,6 +11,7 @@ from wink.news.feeds import Reading
 from wink.news.story import Story
 
 KEEP = timedelta(days=7)
+SILENT_AFTER = 3  # failures in a row, or it could be one bad moment after days closed
 # Of the tables and of the way Wink tells the day. Whatever an older one left is fetched and
 # told again, except for what the reader said.
 VERSION = 4
@@ -100,6 +101,15 @@ class Store:
         """When a site last had something to say."""
         ((latest,),) = self._all("SELECT max(answered) FROM source")
         return datetime.fromisoformat(latest) if latest else None
+
+    def silent(self, since: datetime) -> list[str]:
+        """The sites that failed again and again and have said nothing after `since`."""
+        rows = self._all(
+            f"SELECT id FROM source WHERE failures >= {SILENT_AFTER}"
+            " AND coalesce(answered, '') < ? ORDER BY id",
+            (since.isoformat(),),
+        )
+        return [id_ for (id_,) in rows]
 
     def stories(self, since: datetime) -> list[Story]:
         rows = self._all(

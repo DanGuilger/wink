@@ -480,6 +480,10 @@
   letter-spacing: -0.02em;
 }
 
+.day-silent {
+  margin-top: 6px;
+}
+
 .day-notice {
   position: fixed;
   bottom: var(--edge);
