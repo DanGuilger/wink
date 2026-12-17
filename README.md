@@ -64,7 +64,7 @@ click and needs none of the tools above. `pnpm installer` wraps it in an install
 - **Made for ordinary computers.** The target is 8 GB of RAM and no graphics
   card. If no model can run, Wink still works.
 - **Measured, not claimed.** With its larger model, the summary of two real days had 88%
-  and 83% of what mattered, and 98% of the sentences were in their sources.
+  and 83% of what mattered, and 97% of the sentences were in their sources.
   [How it is measured](docs/evaluation.md), and what still goes wrong.
 - **Nothing without a source.** Every topic shows the sites it comes from. Pointing each
   sentence to its own is [still to come](docs/roadmap.md).
