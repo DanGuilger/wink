@@ -1,8 +1,9 @@
 """How well Wink chooses: does the day have what mattered, once each, without mixing?
 
-A golden day is every story of two days and the events a person marked in it, with a weight:
-3 for what changes something for many people or is a major legal, security or industry
-event, 2 for what is worth knowing, 1 for what can wait and 0 for what does not belong.
+A golden day is every story of two days and the events marked in it by reading its titles,
+with a weight: 3 for what changes something for many people or is a major legal, security or
+industry event, 2 for what is worth knowing, 1 for what can wait and 0 for what does not
+belong.
 """
 
 import json

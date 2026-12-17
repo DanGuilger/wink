@@ -24,6 +24,11 @@ model.
 
 ## Try it
 
+On Windows, get the installer from the [latest version](https://github.com/DanGuilger/wink/releases).
+It is a test version and is not signed yet, so Windows asks before opening it.
+
+To run it from here:
+
 You need [Node.js](https://nodejs.org/) 22 or newer,
 [pnpm](https://pnpm.io/installation) and
 [uv](https://docs.astral.sh/uv/getting-started/installation/).
@@ -58,8 +63,9 @@ click and needs none of the tools above. `pnpm installer` wraps it in an install
   no telemetry.
 - **Made for ordinary computers.** The target is 8 GB of RAM and no graphics
   card. If no model can run, Wink still works.
-- **Measured, not claimed.** Wink carries its own evaluation and will publish
-  how well it chooses, next to simpler methods and larger models.
+- **Measured, not claimed.** With its larger model, the summary of two real days had 88%
+  and 83% of what mattered, and 98% of the sentences were in their sources.
+  [How it is measured](docs/evaluation.md), and what still goes wrong.
 - **Nothing without a source.** Every sentence points to the story it came from, and
   Wink says when it does not know.
 - **Calm.** No infinite scroll, no streaks, no "breaking". One delivery, and
@@ -92,8 +98,8 @@ A new skin is one image and four values.
 | Version | What arrives | |
 |---|---|---|
 | Foundation | Decisions, identity, a program that opens | Done |
-| `0.1` | What happened in technology, told by Wink, and a Windows installer | **Now** |
-| `0.2` – `0.5` | Always ready next to the clock, faithfulness you can measure, learning from you, answering questions | |
+| `0.1` | What happened in technology, told by Wink, and a Windows installer | Done |
+| `0.2` – `0.5` | Always ready next to the clock, faithfulness you can measure, learning from you, answering questions | **Now** |
 | `0.6` – `0.8` | Games, pop culture, finance, the welcome journey | |
 | `0.9` – `1.0` | A page with the best of every theme, the app in Portuguese, automatic updates | |
 

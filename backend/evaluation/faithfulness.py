@@ -1,7 +1,7 @@
 """How faithful Wink is: the share of its sentences that are really in their sources.
 
 Wink tells a fixed list of topics from fixed sites, and another model reads each sentence
-next to those sources. The judge is wrong sometimes too. How often, against a person, is in
+next to those sources. The judge is wrong sometimes too, and how often is in
 docs/evaluation.md.
 """
 

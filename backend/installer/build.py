@@ -4,11 +4,13 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 COMPILER = "Inno Setup 6/ISCC.exe"
+TRIES = 3
 PLACES = ("LOCALAPPDATA", "ProgramFiles(x86)", "ProgramFiles")
 
 
@@ -29,9 +31,11 @@ def compiler() -> str:
 def main() -> None:
     project = tomllib.loads((HERE.parent / "pyproject.toml").read_text(encoding="utf-8"))
     version = project["project"]["version"]
-    subprocess.run(
-        [compiler(), "/Qp", f"/DVersion={version}", str(HERE / "wink.iss")], check=True
-    )
+    command = [compiler(), "/Qp", f"/DVersion={version}", str(HERE / "wink.iss")]
+    for attempt in range(TRIES):  # an antivirus may be holding the file it just saw
+        if subprocess.run(command, check=attempt == TRIES - 1).returncode == 0:
+            return
+        time.sleep(3)
 
 
 if __name__ == "__main__":
