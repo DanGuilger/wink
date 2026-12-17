@@ -54,7 +54,10 @@ class Judge(Model):
     async def fill(
         self, system: str, request: str, form: dict[str, Any], longest: int
     ) -> dict[str, Any]:
-        return {"sources_say": "Lumen pays Ana.", "supported": "Ana pays" not in request}
+        if "sources_say" in form["properties"]:
+            return {"sources_say": "Lumen pays Ana."}
+        sentences = re.findall(r"^SENTENCE (\d+): (.*)", request, re.M)
+        return {f"sentence_{i}": "Ana pays" not in text for i, text in sentences}
 
 
 def test_the_judge_reads_each_sentence_next_to_its_own_topic():
@@ -63,4 +66,4 @@ def test_the_judge_reads_each_sentence_next_to_its_own_topic():
 
     verdicts = asyncio.run(judge(Judge("judge"), [lumen], said))
 
-    assert [right for right, _ in verdicts] == [True, False]
+    assert verdicts == [(True, ""), (False, "Lumen pays Ana.")]

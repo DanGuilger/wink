@@ -11,6 +11,7 @@ ADDRESS = "http://127.0.0.1:11434/v1"  # Ollama
 # The ones chosen in docs/experiments/2026-12-small-models.md, best first. The first one
 # asks for a graphics card, and the second is also the lighter one.
 KNOWN = ("gemma4:e4b", "gemma4:e2b")
+CAREFUL = KNOWN[:1]
 PATIENCE = httpx2.Timeout(300, connect=3)
 
 
@@ -23,6 +24,11 @@ class Model:
     name: str
     address: str = ADDRESS
     transport: httpx2.AsyncBaseTransport | None = None
+
+    @property
+    def sees_its_mistakes(self) -> bool:
+        """Whether reading its own text again finds what is wrong (docs/evaluation.md)."""
+        return self.name in CAREFUL
 
     async def fill(
         self, system: str, request: str, form: dict[str, Any], longest: int
