@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from wink.news import day, kinds, model, writer
+from wink.news import day, kinds, model, repeats, writer
 from wink.news.articles import words_of
 from wink.news.feeds import Reading, read_all
 from wink.news.model import Model, NoAnswer
@@ -212,9 +212,19 @@ class Newsroom:
             if topic.id in known:
                 _put(Writing.model_validate_json(known[topic.id][1]), topic)
         self._topics = topics
+        self._fold_repeats()
         self._summary = Summary()
         if WHOLE_DAY in known:
             self._summary = Summary.model_validate_json(known[WHOLE_DAY][1])
+
+    def _fold_repeats(self) -> None:
+        """The same story told twice becomes one page, with the sources of both."""
+        told = [topic for topic in self._topics if topic.text]
+        first = repeats.first_told([(t.title, " ".join([t.glance, *t.text])) for t in told])
+        for topic, place in zip(told, first, strict=True):
+            if place is not None:
+                day.join(told[place], topic)
+                self._topics.remove(topic)
 
     async def _write(self, waking: asyncio.Task[None], summary: asyncio.Event) -> None:
         """Tell the day, then each topic, the biggest first."""
@@ -247,6 +257,7 @@ class Newsroom:
             later = [topic for topic in later if is_new(topic)]
             if later and pace < QUICK:
                 await self._tell(later, await self._words_of(later))
+            self._fold_repeats()
         finally:
             summary.set()
             for topic in first:
