@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -140,3 +142,25 @@ def test_says_when_there_is_no_room(computer: Computer, monkeypatch: pytest.Monk
     _, after, _ = get(computer)
 
     assert (after.problem, computer.ran) == ("room", [])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows checks the signature")
+def test_the_signature_is_checked_wherever_wink_was_opened_from(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Windows signs its own programs, and nobody signed the other one."""
+    # What a newer PowerShell leaves behind: the same module, which the old one cannot load.
+    newer = tmp_path / "Microsoft.PowerShell.Security"
+    newer.mkdir()
+    (newer / "Microsoft.PowerShell.Security.psd1").write_text(
+        "@{ ModuleVersion = '7.0'; PowerShellVersion = '7.0';"
+        " CmdletsToExport = 'Get-AuthenticodeSignature' }"
+    )
+    monkeypatch.setenv("PSModulePath", str(tmp_path))
+    monkeypatch.setattr(model_setup, "SIGNED_BY", "O=Microsoft Corporation")
+    signed = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    unsigned = tmp_path / "unsigned.exe"
+    unsigned.write_bytes(b"MZ")
+
+    assert model_setup.is_signed(signed)
+    assert not model_setup.is_signed(unsigned)
