@@ -30,6 +30,8 @@ LOOK = 15.0  # seconds between one look at the clock and the next
 WELCOME = timedelta(seconds=4)  # time to greet whoever opened Wink before going out
 
 FIRST_PAGE = 8  # topics in the summary of the day, each with its page
+SPARE = 4  # more, for when some of them turn out to tell the same
+ENOUGH_OF_THE_DAY = 0.75  # of the summary. One that went wrong is left to its page
 SORTED = 40  # topics to sort by kind, the ones most sites tell
 ALL_PAGES = 20  # topics to tell in all, where the computer is quick
 QUICK = 8.0  # seconds to tell a topic
@@ -212,19 +214,32 @@ class Newsroom:
             if topic.id in known:
                 _put(Writing.model_validate_json(known[topic.id][1]), topic)
         self._topics = topics
-        self._fold_repeats()
+        here = {topic.id: topic for topic in topics}
+        for again, first in self._store.repeats().items():
+            if again in here and first in here:
+                self._fold(here[again], here[first])
         self._summary = Summary()
         if WHOLE_DAY in known:
             self._summary = Summary.model_validate_json(known[WHOLE_DAY][1])
 
-    def _fold_repeats(self) -> None:
+    def _has(self, topic: day.TopicOfTheDay) -> bool:
+        return any(one.id == topic.id for one in self._topics)
+
+    def _fold(self, again: day.TopicOfTheDay, first: day.TopicOfTheDay) -> None:
         """The same story told twice becomes one page, with the sources of both."""
-        told = [topic for topic in self._topics if topic.text]
-        first = repeats.first_told([(t.title, " ".join([t.glance, *t.text])) for t in told])
-        for topic, place in zip(told, first, strict=True):
+        day.join(first, again)
+        self._topics = [topic for topic in self._topics if topic.id != again.id]
+        self._store.keep_repeat(again.id, first.id)
+
+    def _fold_repeats(
+        self, topics: list[day.TopicOfTheDay], told: list[tuple[str, str]], alike: float
+    ) -> list[day.TopicOfTheDay]:
+        """Gives the ones that stay. `told` is the title and the text of each."""
+        first = repeats.first_told(told, alike)
+        for topic, place in zip(topics, first, strict=True):
             if place is not None:
-                day.join(told[place], topic)
-                self._topics.remove(topic)
+                self._fold(topic, topics[place])
+        return [topic for topic, place in zip(topics, first, strict=True) if place is None]
 
     async def _write(self, waking: asyncio.Task[None], summary: asyncio.Event) -> None:
         """Tell the day, then each topic, the biggest first."""
@@ -236,7 +251,7 @@ class Newsroom:
             summary.set()
             raise
         wanted = [t for t in self._topics if t.interested is not False]
-        first, later = wanted[:FIRST_PAGE], wanted[FIRST_PAGE:ALL_PAGES]
+        first = wanted[:FIRST_PAGE]
         known = {topic: sites for topic, (sites, _) in self._store.writings().items()}
 
         def is_new(topic: day.TopicOfTheDay) -> bool:
@@ -245,23 +260,31 @@ class Newsroom:
         try:
             if not self._tellers:
                 return
-            new = [topic for topic in first if is_new(topic)]
-            for topic in new:
-                topic.pending = not topic.text
-            self._to_tell = len(new)
-            words = await self._words_of(first)
-            if new or {topic.id for topic in first} != set(self._summary.topics):
-                await self._tell_day(words)  # otherwise it would change for no reason
+            self._wait_for(first, is_new)
+            if any(map(is_new, first)) or {t.id for t in first} != set(self._summary.topics):
+                first = await self._tell_day(wanted)  # or it would change for no reason
+                self._wait_for(first, is_new)
             summary.set()
-            pace = await self._tell(new, words)
-            later = [topic for topic in later if is_new(topic)]
+            pace = await self._tell([topic for topic in first if is_new(topic)])
+            in_summary = {topic.id for topic in first}
+            later = [t for t in wanted if t.id not in in_summary and is_new(t) and self._has(t)]
             if later and pace < QUICK:
-                await self._tell(later, await self._words_of(later))
-            self._fold_repeats()
+                await self._tell(later[: ALL_PAGES - FIRST_PAGE])
+            pages = [topic for topic in self._topics if topic.text]
+            told = [(page.title, " ".join([page.glance, *page.text])) for page in pages]
+            self._fold_repeats(pages, told, repeats.PAGES)
         finally:
             summary.set()
-            for topic in first:
+            for topic in wanted:
                 topic.pending = False
+
+    def _wait_for(
+        self, topics: list[day.TopicOfTheDay], is_new: Callable[[day.TopicOfTheDay], bool]
+    ) -> None:
+        new = [topic for topic in topics if is_new(topic)]
+        for topic in new:
+            topic.pending = not topic.text
+        self._to_tell = len(new)
 
     async def _sort_by_kind(self) -> None:
         """Ask what kind of news the new topics are, and put the day in order again."""
@@ -288,10 +311,9 @@ class Newsroom:
         site = self._by_id[story.source]
         return Account(site.name, story.title, text, site.language, site.country)
 
-    async def _tell(
-        self, topics: list[day.TopicOfTheDay], words: dict[str, list[Account]]
-    ) -> float:
+    async def _tell(self, topics: list[day.TopicOfTheDay]) -> float:
         """Returns the seconds each topic took."""
+        words = await self._words_of(topics)
         started = time.monotonic()
         for topic in topics:
             with suppress(NoAnswer):  # it stays in the words of the sites
@@ -304,20 +326,45 @@ class Newsroom:
             self._told = min(self._told + 1, self._to_tell)
         return (time.monotonic() - started) / max(1, len(topics))
 
-    async def _tell_day(self, words: dict[str, list[Account]]) -> None:
-        if len(words) < 2:
-            return
-        try:
-            text = await self._by_the_best(
-                partial(writer.tell_day, topics=list(words.values()), ordinary=self._ordinary)
-            )
-        except NoAnswer:
-            self._summary = (
-                Summary()
-            )  # an old one would be wrong, and the topics still say it all
-            return
-        self._summary = Summary(topics=list(words), text=text)
-        self._store.keep_writing(WHOLE_DAY, len(words), self._summary.model_dump_json())
+    async def _tell_day(self, wanted: list[day.TopicOfTheDay]) -> list[day.TopicOfTheDay]:
+        """The biggest topics in one text, each thing once. Gives the ones that are in it."""
+        if len(wanted) < 2:
+            return wanted
+        told: dict[str, str] = {}
+        chosen: list[day.TopicOfTheDay] = []
+        waiting = wanted[: FIRST_PAGE + SPARE]
+        with suppress(NoAnswer):
+            while waiting and len(chosen) < FIRST_PAGE:
+                free = FIRST_PAGE - len(chosen)
+                part, waiting = waiting[:free], waiting[free:]
+                words = await self._words_of(part)
+                stories = await self._by_the_best(
+                    partial(
+                        writer.tell_each,
+                        topics=[words[topic.id] for topic in part],
+                        ordinary=self._ordinary,
+                    )
+                )
+                told |= {part[i].id: story for i, story in stories.items()}
+                chosen = self._each_once([*chosen, *part], told)
+        stories = [told[topic.id] for topic in chosen if topic.id in told]
+        self._summary = Summary()  # an old one would be wrong, and the topics still say it all
+        if chosen and len(stories) >= ENOUGH_OF_THE_DAY * len(chosen):
+            ids = [topic.id for topic in chosen]
+            self._summary = Summary(topics=ids, text=writer.paragraphs(stories))
+            self._store.keep_writing(WHOLE_DAY, len(ids), self._summary.model_dump_json())
+        return chosen or wanted[:FIRST_PAGE]
+
+    def _each_once(
+        self, topics: list[day.TopicOfTheDay], told: dict[str, str]
+    ) -> list[day.TopicOfTheDay]:
+        written = [topic for topic in topics if topic.id in told]
+        # The news is the part between the marks, and works as a title.
+        briefs = [told[topic.id].removeprefix("**").split("** ", 1) for topic in written]
+        pairs = [(brief[0], brief[-1]) for brief in briefs]
+        kept = self._fold_repeats(written, pairs, repeats.BRIEFS)
+        repeated = {topic.id for topic in written} - {topic.id for topic in kept}
+        return [topic for topic in topics if topic.id not in repeated]
 
     async def _by_the_best[T](self, tell: Callable[[Model], Awaitable[T]]) -> T:
         """Tell it with the best model, unless the computer is too busy for it now."""

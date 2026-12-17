@@ -11,11 +11,13 @@ from collections.abc import Sequence
 from wink.news.common_words import COMMON
 from wink.news.topics import NAME_WEIGHT, TITLE_WEIGHT, WORD, Vector, closeness, plain, unit
 
-ALIKE = 0.35  # for two pages to tell the same (docs/evaluation.md)
+# How alike two texts are when they tell the same (docs/evaluation.md).
+PAGES = 0.35
+BRIEFS = 0.22  # in the summary each story is short, and little else is shared
 ENOUGH_TO_TELL = 6  # pages: with fewer, every word looks rare
 
 
-def first_told(pages: Sequence[tuple[str, str]]) -> list[int | None]:
+def first_told(pages: Sequence[tuple[str, str]], alike: float = PAGES) -> list[int | None]:
     """For each (title, text), the place of the earlier page that already told it."""
     if len(pages) < ENOUGH_TO_TELL:
         return [None] * len(pages)
@@ -29,7 +31,7 @@ def first_told(pages: Sequence[tuple[str, str]]) -> list[int | None]:
     for i, vector in enumerate(vectors):
         told = [j for j in range(i) if first[j] is None]
         best = max(told, key=lambda j: closeness(vector, vectors[j]), default=None)
-        repeated = best is not None and closeness(vector, vectors[best]) >= ALIKE
+        repeated = best is not None and closeness(vector, vectors[best]) >= alike
         first.append(best if repeated else None)
     return first
 

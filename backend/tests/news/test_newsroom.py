@@ -465,18 +465,58 @@ def test_remembers_what_the_reader_decided(tmp_path: Path):
     again.close()
 
 
-def test_a_story_told_twice_becomes_one_page_with_both_sources(
-    writing_room: Newsroom, monkeypatch: pytest.MonkeyPatch
+STORIES = {
+    "Norvia bans phones in schools": "Norvia voted to ban phones from all its schools.",
+    "Norvia proíbe celulares nas escolas": "Norvia voted to ban phones from its schools.",
+    "Lumen promises updates": "Lumen will update the software of its devices for longer.",
+    "Tessel shows a battery": "The battery of Tessel charges in four minutes.",
+    "Harbor cranes learn": "A controller keeps the Harbor cranes at work in the wind.",
+    "Towns share a computer": "Eleven towns run their services on one machine.",
+    "Pocketwave radio returns": "The yellow Pocketwave is back after thirty years.",
+    "Oakbridge lends robots": "Readers of Oakbridge can borrow a robot for a week.",
+    "Ocean map reaches halfway": "Volunteers mapped the floor of one more ocean.",
+    "Birds learn new songs": "Researchers heard sparrows copy a tune from a train.",
+}
+
+
+class Teller(FakeModel):
+    """Tells each story of STORIES in its own words, always in English."""
+
+    async def fill(
+        self, system: str, request: str, form: dict[str, Any], longest: int
+    ) -> dict[str, Any]:
+        said = [text for title, text in STORIES.items() if title in request]
+        answers = dict[str, Any]()
+        for name, field in form["properties"].items():
+            if field["type"] == "object":
+                part = request.split(f"STORY {name.split('_')[1]}\n")[1].split("\n\n")[0]
+                (told,) = [text for title, text in STORIES.items() if title in part]
+                answers[name] = {"news": told, "more": told}
+            else:
+                answers[name] = field.get("enum", [said[0]])[0]
+        return answers
+
+
+def test_the_summary_tells_each_thing_once_and_fills_the_gap(
+    web: Web, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    def the_second_repeats(pages: list[tuple[str, str]]) -> list[int | None]:
-        return [None, *[0] * (len(pages) - 1)] if pages else []
+    web.pages = {"one.example": httpx2.Response(200, text=feed(*STORIES))}
+    monkeypatch.setattr(newsroom, "FIRST_PAGE", 8)
 
-    asyncio.run(fly_and_write(writing_room))
-    before = len(writing_room.today().topics)
-    monkeypatch.setattr(newsroom.repeats, "first_told", the_second_repeats)
-    asyncio.run(fly_and_write(writing_room))
+    async def a_model() -> list[Model]:
+        return [Teller("fake")]
 
-    (topic,) = writing_room.today().topics
-    assert before >= 1
-    assert {telling.source for telling in topic.tellings} == {"One", "Two"}
-    assert topic.sources == 2
+    store = Store(tmp_path / "wink.db")
+    room = Newsroom(store, SOURCES[:1], READER, a_model)
+    asyncio.run(fly_and_write(room))
+
+    summary = " ".join(room.today().summary)
+    assert summary.count("**Norvia") == 1
+    assert summary.count("**") == 2 * 8
+    assert len(room.today().topics) == len(STORIES) - 1
+
+    again = Newsroom(store, SOURCES[:1], READER, a_model)
+    again.prepare()
+    assert len(again.today().topics) == len(STORIES) - 1  # it is remembered
+    assert again.today().summary == room.today().summary
+    store.close()

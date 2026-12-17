@@ -33,7 +33,8 @@ The window draws as smoothly as Chrome: 4.3 ms per frame on the GPU profile.
 | Reading 161 sites | 5 s |
 | Putting 3,000 stories into topics | 0.5 s |
 | Reading the 24 whole articles behind the 8 biggest topics | 1 s |
-| Telling the day, with gemma4:e4b | 4 s |
+| Sorting 40 topics by kind | 4 s |
+| Telling the day, with gemma4:e4b | 4 to 6 s, and 3 s to check it |
 | Telling each topic | 1.5 to 2.5 s |
 
 What a reader waits for, from opening `Wink.exe`:
@@ -42,13 +43,17 @@ What a reader waits for, from opening `Wink.exe`:
 |---|---|
 | The window, the first time and after | 2.5 s and 1.2 to 1.9 s |
 | The day, when Wink was opened before | with the window |
-| The day, the very first time | 10 to 11 s, or 21 s when the model is not in memory yet |
-| All 8 pages, the very first time | 19 s, or 36 s |
+| The day, the very first time | 16 to 23 s |
+| All 8 pages, the very first time | about 40 s |
 
 It used to take 44 seconds. A third of that went into testing how fast the largest model
 was, on every trip, and the rest into writing all the pages before showing the first. Now
 the model wakes up while the sites are read, the summary comes first, and each page lands
 as it is written.
+
+In `0.1` the first day took 10 to 11 seconds and its pages 19. The rest now goes into sorting
+the topics by kind, checking each sentence and not telling anything twice. It is only the
+first time: after that the day is told next to the clock, before anyone opens the window.
 
 Reading 161 sites takes as long as 67 did. Half of the work was cleaning HTML that Wink
 throws away, and the rest no longer keeps the window waiting.

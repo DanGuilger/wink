@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS writing (
 CREATE TABLE IF NOT EXISTS kind (
     topic TEXT PRIMARY KEY, kind TEXT NOT NULL, written TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS repeat (
+    topic TEXT PRIMARY KEY, first TEXT NOT NULL, written TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS choice (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS interest (
     link TEXT PRIMARY KEY, interested INTEGER NOT NULL, said TEXT NOT NULL
@@ -95,6 +98,7 @@ class Store:
             base.execute("DELETE FROM story WHERE published < ?", (limit,))
             base.execute("DELETE FROM writing WHERE written < ?", (limit,))
             base.execute("DELETE FROM kind WHERE written < ?", (limit,))
+            base.execute("DELETE FROM repeat WHERE written < ?", (limit,))
 
     def stamps(self) -> dict[str, tuple[str, str]]:
         return {
@@ -167,6 +171,15 @@ class Store:
                 "INSERT OR REPLACE INTO kind VALUES (?, ?, ?)",
                 [(topic, kind, now) for topic, kind in kinds.items()],
             )
+
+    def repeats(self) -> dict[str, str]:
+        """Topics that tell the same as another one, which was told first."""
+        return {topic: first for topic, first in self._all("SELECT topic, first FROM repeat")}
+
+    def keep_repeat(self, topic: str, first: str) -> None:
+        now = datetime.now(UTC).isoformat()
+        with self._lock, self._base as base:
+            base.execute("INSERT OR REPLACE INTO repeat VALUES (?, ?, ?)", (topic, first, now))
 
     def writings(self) -> dict[str, tuple[int, str]]:
         """What Wink already told, by topic: how many sites there were, and the text."""

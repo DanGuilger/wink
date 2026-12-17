@@ -11,7 +11,7 @@ from wink.news import model
 from wink.news.articles import words_of
 from wink.news.model import Model, NoAnswer
 from wink.news.story import Story
-from wink.news.writer import SHORTEST, Account, invented, tell_day, tell_topic
+from wink.news.writer import SHORTEST, Account, invented, paragraphs, tell_each, tell_topic
 
 SOURCES = [
     Account(
@@ -97,6 +97,15 @@ def test_a_sentence_the_sources_do_not_support_is_told_again():
     writing = asyncio.run(tell_topic(model, SOURCES))
 
     assert writing.text[1] == "Ana Reyes leads Lumen."
+
+
+def test_a_title_gets_back_the_amount_it_lost():
+    said = telling(title="eu makes Lumen pay billion", happened="Lumen pays $1.2 billion.")
+    source = SOURCES[0]._replace(text=SOURCES[0].text + " It is 1.2 billion.")
+
+    writing = asyncio.run(tell_topic(answering(said), [source]))
+
+    assert writing.title == "EU makes Lumen pay $1.2 billion"
 
 
 def test_a_sentence_left_in_the_middle_is_not_shown():
@@ -243,6 +252,11 @@ def test_initials_keep_their_capitals():
     writing = asyncio.run(tell_topic(answering(said | dict(context="Q.", ahead="Q.")), sources))
 
     assert writing.title == "Lumen CEO quits over AI"
+
+
+async def tell_day(model: Model, topics: list[list[Account]]) -> list[str]:
+    told = await tell_each(model, topics)
+    return paragraphs([told[i] for i in sorted(told)])
 
 
 def day_of(*stories: str) -> dict[str, Any]:

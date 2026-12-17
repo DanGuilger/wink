@@ -16,7 +16,6 @@ from wink.news.sentences import END
 SOURCE_WORDS = 330  # of each site: the facts come first in a news story
 DAY_SOURCES = 2  # of each topic, for the summary of the day
 DAY_WORDS = 170  # with fewer, small models mix up who did what
-ENOUGH_OF_THE_DAY = 0.75  # of the topics. One that went wrong is left to its page
 TRIES = 2
 UNCONFIRMED = " (not confirmed: say that it is reported, and by whom)"
 CHECK_AT_ONCE = 8  # sentences
@@ -106,10 +105,9 @@ sources say it."""
     fewest = 0
     for _ in range(TRIES):
         answer = await model.fill(VOICE, request, TOPIC, longest=600)
-        writing = Writing(
-            title=_names(_clean(answer["title"]).rstrip("."), material),
-            text=[_whole(_clean(answer[part])) for part in ("happened", "context", "ahead")],
-        )
+        text = [_whole(_clean(answer[part])) for part in ("happened", "context", "ahead")]
+        title = _names(_clean(answer["title"]).rstrip("."), sources, material)
+        writing = Writing(title=_with_amount(title, " ".join(text)), text=text)
         if not all(writing.text) or invented(
             ". ".join([writing.title, *writing.text]), material, ordinary
         ):
@@ -137,27 +135,17 @@ def _without(wrong: set[str], writing: Writing) -> Writing:
     return Writing(title=title, text=[part for part in kept if part] or [""])
 
 
-async def tell_day(
+async def tell_each(
     model: Model,
     topics: Sequence[Sequence[Account]],
     ordinary: frozenset[str] = frozenset(),
-) -> list[str]:
-    """Everything important in running text, to be taken in at a glance.
-
-    `topics` are the sources of each topic, the biggest first. Each one starts with a short
-    sentence between double asterisks: the news itself. The rest goes on from there.
-    """
-    told = await tell_each(model, topics, ordinary)
-    if len(told) < len(topics) * ENOUGH_OF_THE_DAY:
-        raise NoAnswer("The model kept adding things that are not in the stories")
-    stories = [told[i] for i in sorted(told)]
-    return [" ".join(stories[i : i + 2]) for i in range(0, len(stories), 2)]
-
-
-async def tell_each(
-    model: Model, topics: Sequence[Sequence[Account]], ordinary: frozenset[str]
 ) -> dict[int, str]:
-    """The stories that came out right, by the place of their topic."""
+    """Everything important, to be taken in at a glance: the stories that came out right.
+
+    `topics` are the sources of each topic, and the answer is by their place. Each story
+    starts with a short sentence between double asterisks: the news itself. The rest goes on
+    from there.
+    """
     told: dict[int, str] = {}
     for _ in range(TRIES):  # the second time, only what went wrong
         missing = [i for i in range(len(topics)) if i not in told]
@@ -165,6 +153,11 @@ async def tell_each(
             stories = await _tell_stories(model, [topics[i] for i in missing], ordinary)
             told |= {i: story for i, story in zip(missing, stories, strict=True) if story}
     return told
+
+
+def paragraphs(stories: Sequence[str]) -> list[str]:
+    """The stories one after the other, as running text."""
+    return [" ".join(stories[i : i + 2]) for i in range(0, len(stories), 2)]
 
 
 async def _tell_stories(
@@ -289,18 +282,23 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("*", "")).strip()
 
 
-def _names(title: str, material: str) -> str:
+def _names(title: str, sources: Sequence[Account], material: str) -> str:
     """CEO, iOS and Apple as the sources write them. Small models lose the capitals."""
     written = set(re.findall(r"\w+", material))
-    names = {"ai": "AI"} | {place: place.capitalize() for place in PLACES - ALSO_WORDS}
-    names |= {name.lower(): name for name in NAME.findall(material)}
+    names = {place: place.capitalize() for place in PLACES - ALSO_WORDS}
+    # Not from their titles, where Every Word May Have a Capital.
+    prose = "\n".join(_beginning(source, SOURCE_WORDS) for source in sources)
+    names |= {name.lower(): name for name in NAME.findall(prose)}
     names |= {word.lower(): word for word in written if any(c.isupper() for c in word[1:])}
 
     def restore(word: re.Match[str]) -> str:
+        if word[0].lower() in INITIALS:
+            return word[0].upper()
         lost = word[0].islower() and word[0] not in written
         return names.get(word[0], word[0]) if lost else word[0]
 
     title = re.sub(r"\w+", restore, title)
+    title = re.sub(r"\b(european) union\b", r"European Union", title, flags=re.I)
     return (
         title
         if any(c.isupper() for c in title.split(" ")[0])
@@ -331,6 +329,19 @@ def invented(told: str, material: str, ordinary: frozenset[str] = frozenset()) -
         if not (NUMBER.search(before) or before.lower() in AMOUNTS)
     ]
     return strange
+
+
+def _with_amount(title: str, text: str) -> str:
+    """ "Pays billion" gets its number back when the text has only one it could be."""
+
+    def restore(found: re.Match[str]) -> str:
+        before, size = found.groups()
+        if NUMBER.search(before) or before.lower() in AMOUNTS:
+            return found[0]
+        amounts = set(re.findall(rf"[$€£]?\d[\d.,]* {size}", text))
+        return f"{before} {amounts.pop()}" if len(amounts) == 1 else found[0]
+
+    return AMOUNT.sub(restore, title)
 
 
 # "Pays billion" lost its number on the way, which small models do now and then.
@@ -393,6 +404,7 @@ PLACES = frozenset(
     kingdom vietnam vietnamese beijing brussels lisbon london moscow munich paris rome seoul
     shanghai tokyo""".split()
 )
+INITIALS = ("ai", "eu", "uk")  # "us" is also a word
 ALSO_WORDS = frozenset("kingdom latin north polish south states turkey united".split())
 KNOWN_TO_ALL = USUAL | TRANSLATED | PLACES
 
