@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+from dataclasses import replace
 from typing import Any
 
 import httpx2
@@ -35,7 +36,7 @@ def answering(*answers: dict[str, Any], doubting: str = "nothing at all") -> Mod
             said = json.dumps(queue.pop(0) if len(queue) > 1 else queue[0])
         return httpx2.Response(200, json={"choices": [{"message": {"content": said}}]})
 
-    return Model("fake", transport=httpx2.MockTransport(answer))
+    return Model("gemma4:e4b", transport=httpx2.MockTransport(answer))
 
 
 def telling(**changes: str) -> dict[str, str]:
@@ -61,6 +62,8 @@ def telling(**changes: str) -> dict[str, str]:
         ("The plan came from Marcus Webb.", ["Marcus", "Webb"]),
         ("Lumen's phones arrive in the US in March.", []),
         ("The Chamber of Deputies and Lumen signed a Law.", []),
+        ("Lumen agrees to pay billion.", ["pay billion"]),
+        ("Lumen sold a million phones.", []),
     ],
 )
 def test_finds_what_is_not_in_the_sources(told: str, strange: list[str]):
@@ -94,6 +97,23 @@ def test_a_sentence_the_sources_do_not_support_is_told_again():
     writing = asyncio.run(tell_topic(model, SOURCES))
 
     assert writing.text[1] == "Ana Reyes leads Lumen."
+
+
+def test_a_sentence_left_in_the_middle_is_not_shown():
+    cut = telling(context="Ana Reyes leads Lumen. She changed the name of the plan from")
+
+    writing = asyncio.run(tell_topic(answering(cut), SOURCES))
+
+    assert writing.text[1] == "Ana Reyes leads Lumen."
+
+
+def test_a_model_that_cannot_see_its_mistakes_is_not_asked():
+    swapped = telling(context="Phones lead Ana Reyes.")
+    small = replace(answering(swapped, doubting="Phones lead"), name="gemma4:e2b")
+
+    writing = asyncio.run(tell_topic(small, SOURCES))
+
+    assert writing.text[1] == "Phones lead Ana Reyes."
 
 
 def test_a_sentence_that_stays_wrong_is_taken_out():

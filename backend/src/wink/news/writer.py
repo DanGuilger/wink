@@ -88,10 +88,7 @@ async def tell_topic(
     model: Model, sources: Sequence[Account], ordinary: frozenset[str] = frozenset()
 ) -> Writing:
     """`ordinary` are plain English words, which may translate a name in another language."""
-    material = "\n\n".join(
-        f"SOURCE {i}: {_site(source)}\n{source.title}\n" + _beginning(source, SOURCE_WORDS)
-        for i, source in enumerate(sources, 1)
-    )
+    material = _material(sources)
     ordinary = ordinary if _translated(sources) else frozenset()
     request = f"""{material}
 
@@ -111,14 +108,16 @@ sources say it."""
         answer = await model.fill(VOICE, request, TOPIC, longest=600)
         writing = Writing(
             title=_names(_clean(answer["title"]).rstrip("."), material),
-            text=[_clean(answer[part]) for part in ("happened", "context", "ahead")],
+            text=[_whole(_clean(answer[part])) for part in ("happened", "context", "ahead")],
         )
         if not all(writing.text) or invented(
             ". ".join([writing.title, *writing.text]), material, ordinary
         ):
             continue
         found = [f"{writing.title}.", *END.split(" ".join(writing.text))]
-        wrong = await _unsupported(model, material, found)
+        wrong = (
+            await unsupported(model, material, found) if model.sees_its_mistakes else set[int]()
+        )
         if not wrong and len(writing.text[0].split()) >= SHORTEST:
             return writing
         if best is None or len(wrong) < fewest:
@@ -195,20 +194,27 @@ comment on the day or on trends."""
         news, more = (_sentence(_clean(answer[name][part])) for part in ("news", "more"))
         unfair = _unconfirmed(sources) and not SAYS_WHO.search(news)
         usual = ordinary if _translated(sources) else frozenset[str]()
-        wrong = unfair or not news or invented(f"{news} {more}", material, usual)
-        stories.append([] if wrong else [news, *END.split(more)])
-    asked = [(i, sentence) for i, story in enumerate(stories) for sentence in story]
-    doubts = await _unsupported(model, material, [f"(story {i + 1}) {s}" for i, s in asked])
-    wrong = {asked[i] for i in doubts}
-    return [
-        f"**{story[0]}** {' '.join(s for s in story[1:] if (i, s) not in wrong)}".strip()
-        if story and (i, story[0]) not in wrong
-        else ""
-        for i, story in enumerate(stories)
-    ]
+        refused = unfair or not news or invented(f"{news} {more}", material, usual)
+        stories.append([] if refused else [news, *END.split(more)])
+    told: list[str] = []
+    for sentences, sources in zip(stories, topics, strict=True):
+        wrong: set[int] = set()
+        if sentences and model.sees_its_mistakes:  # each with its own sources, or it gets lost
+            wrong = await unsupported(model, _material(sources), sentences)
+        kept = [sentence for i, sentence in enumerate(sentences) if i not in wrong]
+        news = bool(kept) and 0 not in wrong
+        told.append(f"**{kept[0]}** {' '.join(kept[1:])}".strip() if news else "")
+    return told
 
 
-async def _unsupported(model: Model, material: str, sentences: Sequence[str]) -> set[int]:
+def _material(sources: Sequence[Account]) -> str:
+    return "\n\n".join(
+        f"SOURCE {i}: {_site(source)}\n{source.title}\n" + _beginning(source, SOURCE_WORDS)
+        for i, source in enumerate(sources, 1)
+    )
+
+
+async def unsupported(model: Model, material: str, sentences: Sequence[str]) -> set[int]:
     """The places of the sentences that the sources do not support, read once more.
 
     Small models write a swapped role now and then, and see it when asked about it alone.
@@ -224,6 +230,13 @@ async def _unsupported(model: Model, material: str, sentences: Sequence[str]) ->
             answer = await model.fill(CHECK, request, form, longest=20 * len(part) + 20)
             wrong |= {start + i for i, name in enumerate(names) if answer.get(name) is False}
     return wrong
+
+
+def _whole(text: str) -> str:
+    """Without the sentence a model left in the middle, which a quote can make it do."""
+    if text.endswith((".", "!", "?", '"', "”")):
+        return text
+    return " ".join(END.split(text)[:-1])
 
 
 def _sentence(text: str) -> str:
@@ -311,9 +324,20 @@ def invented(told: str, material: str, ordinary: frozenset[str] = frozenset()) -
         usual = not {stem, stem.rstrip("s")}.isdisjoint(KNOWN_TO_ALL | ordinary)
         if not usual and stem not in known and stem.rstrip("s") not in known:
             strange.append(name)
+    strange += [
+        f"{before} {size}"
+        for before, size in AMOUNT.findall(told)
+        if not (NUMBER.search(before) or before.lower() in AMOUNTS)
+    ]
     return strange
 
 
+# "Pays billion" lost its number on the way, which small models do now and then.
+AMOUNT = re.compile(r"(\S+) ((?:m|b|tr)illion)\b")
+AMOUNTS = frozenset(
+    """a one two three four five six seven eight nine ten twenty thirty forty fifty sixty
+    seventy eighty ninety hundred half several many few per point the""".split()
+)
 # Capitalized by English itself, not names someone could make up.
 USUAL = frozenset(
     """a an and at by for from he his her i if in it its of on or she that the their these they

@@ -7,6 +7,7 @@ docs/evaluation.md.
 
 import json
 from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -134,21 +135,24 @@ async def _judge_topic(
         f"SOURCE {i}: {one.site}\n{one.title}\n{' '.join(one.text.split()[:SOURCE_WORDS])}"
         for i, one in enumerate(topic.accounts, 1)
     )
-    verdict = {
+    wrong = await writer.unsupported(model, material, sentences)
+    return [
+        (False, await _why(model, material, sentence)) if i in wrong else (True, "")
+        for i, sentence in enumerate(sentences)
+    ]
+
+
+async def _why(model: Model, material: str, sentence: str) -> str:
+    """For a person to see whether the judge is right."""
+    form = {
         "type": "object",
-        "properties": {
-            "sources_say": {"type": "string", "description": "what they say about it, briefly"},
-            "supported": {"type": "boolean"},
-        },
-        "required": ["sources_say", "supported"],
+        "properties": {"sources_say": {"type": "string"}},
+        "required": ["sources_say"],
     }
-    found: list[tuple[bool, str]] = []
-    for sentence in sentences:
-        answer = await model.fill(
-            CHECK,
-            f"{material}\n\nSENTENCE: {sentence}\n\nIs it supported?",
-            verdict,
-            longest=500,
-        )
-        found.append((bool(answer["supported"]), str(answer["sources_say"])))
-    return found
+    request = (
+        f"{material}\n\nSENTENCE: {sentence}\n\n"
+        "This sentence is not supported. In up to 25 words, what do the sources say instead?"
+    )
+    with suppress(NoAnswer):
+        return str((await model.fill(CHECK, request, form, longest=200))["sources_say"])
+    return "no explanation"
