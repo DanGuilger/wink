@@ -42,6 +42,7 @@ class TopicOfTheDay(BaseModel):
     id: str
     title: str
     glance: str
+    text: list[str]  # how it goes on after the glance, told by Wink. Empty without a model
     language: str
     sources: int
     latest: datetime
@@ -99,6 +100,7 @@ def _tell(
         id=topic_id(topic),
         title=first.title,
         glance=_best_glance(first.title, [t for t in tellings if t.language == first.language]),
+        text=[],
         language=first.language,
         sources=topic.sources,
         latest=topic.latest,

@@ -24,3 +24,4 @@ class Story:
     title: str
     summary: str
     published: datetime
+    body: str = ""  # the whole text, when the feed brings it

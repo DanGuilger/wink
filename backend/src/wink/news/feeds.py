@@ -16,6 +16,7 @@ from wink import __version__
 from wink.news.story import Source, Story
 
 AT_ONCE = 12
+LONGEST_BODY = 6000  # characters: nobody needs more to understand a story
 TIMEOUT = httpx2.Timeout(20, connect=10)
 # Sites see a feed reader, and nothing about who is reading.
 HEADERS = {
@@ -87,8 +88,10 @@ def parse(content: bytes, source: Source, now: datetime) -> tuple[Story, ...]:
         if published > now + timedelta(hours=12):
             continue
         summary = plain(str(entry.get("summary") or ""))  # pyright: ignore
+        contents = entry.get("content") or [{}]  # pyright: ignore
+        body = plain(str(contents[0].get("value") or ""))[:LONGEST_BODY]  # pyright: ignore
         stories.append(
-            Story(link, source.id, source.language, title, summary, min(published, now))
+            Story(link, source.id, source.language, title, summary, min(published, now), body)
         )
     return tuple(stories)
 

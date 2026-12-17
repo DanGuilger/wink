@@ -9,6 +9,7 @@ dependencies = [
     "feedparser>=6.0.14",
     "httpx2>=2.18.1",
     "pywebview>=6.2.1",
+    "trafilatura>=2.4.0",
     "uvicorn>=0.58.0",
 ]
 
@@ -36,3 +37,4 @@ typeCheckingMode = "strict"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
+filterwarnings = ["ignore:SOCKS support in urllib3"]
