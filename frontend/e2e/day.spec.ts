@@ -6,6 +6,24 @@ const topic = (page: Page, title: RegExp) =>
 const lookAgain = (page: Page) => page.getByRole("button", { name: "Look again" });
 const LUMEN = /updates/;
 
+// Every test shares one Wink. Each one finds it at home, and nothing said about the news.
+test.beforeEach(async ({ request }) => {
+  const day = async () => (await request.get("/api/day")).json();
+  await expect
+    .poll(
+      async () => {
+        const { wink, told, to_tell } = await day();
+        return wink === "back" && told >= to_tell;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  for (const { id, interested } of (await day()).topics) {
+    if (interested === null) continue;
+    await request.put(`/api/topics/${id}/interest`, { data: { interested: null } });
+  }
+});
+
 async function open(page: Page): Promise<void> {
   await page.goto("/");
   await expect(topic(page, LUMEN)).toBeVisible({ timeout: 30_000 });
