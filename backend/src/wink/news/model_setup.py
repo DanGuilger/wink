@@ -216,11 +216,15 @@ def is_signed(file: Path) -> bool:
         "$s = Get-AuthenticodeSignature -LiteralPath $env:WINK_FILE;"
         " if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }"
     )
+    # The one that comes with Windows. Modules of a newer PowerShell, which may have opened
+    # Wink, would keep it from checking anything.
+    program = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    around = {name: value for name, value in os.environ.items() if name != "PSMODULEPATH"}
     said = subprocess.run(
-        ["powershell", "-NoProfile", "-NonInteractive", "-Command", ask],
+        [program, "-NoProfile", "-NonInteractive", "-Command", ask],
         capture_output=True,
         text=True,
-        env=os.environ | {"WINK_FILE": str(file)},
+        env=around | {"WINK_FILE": str(file)},
         creationflags=NO_WINDOW,
     )
     return SIGNED_BY in said.stdout

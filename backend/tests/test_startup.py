@@ -8,6 +8,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="these are about
 
 
 def test_turns_on_and_off(monkeypatch: pytest.MonkeyPatch):
+    assert sys.platform == "win32"
     import winreg
 
     monkeypatch.setattr(startup, "KEY", r"Software\Wink.Test")
