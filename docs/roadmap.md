@@ -49,8 +49,9 @@ comes first, and the rest of the plan repeats what works in it.
 
 #### Block 1 · The topics of the day · `0.1`
 Know what happened today, before any model.
-- [x] [Every good technology source](decisions/0008-news-sources.md) in English
-  and Portuguese, read directly.
+- [x] [Every good technology source, from everywhere](decisions/0009-news-from-everywhere.md):
+  161 sites in 30 countries and 9 languages, read directly and told in one.
+- [x] What happens where you live comes forward.
 - [x] Reports of the same story become one topic. Promotions stay out.
 - [x] Topics ordered by how many sources tell them and how recent they are.
 - [x] The screen of the day: topics that unfold, are kept or let go.
@@ -61,7 +62,7 @@ Know what happened today, before any model.
   all of them at the end ([measured](performance.md#the-news)).
 - [x] The pigeon as a character: it goes out for the news, brings the pages, looks
   where you look and answers what you say.
-- [ ] Wink says when a source stops working, and lets you choose languages.
+- [ ] Wink says when a site stopped answering days ago.
 - [ ] The first Windows installer around `Wink.exe`, with a shortcut in the Start
   menu. It brings Edge's engine to the few computers without it.
 - [ ] release-please, postponed from block 0 because `0.1` is the first version
@@ -69,12 +70,17 @@ Know what happened today, before any model.
 - **Done when:** you install Wink, open it from the Start menu and see the
   technology topics of the day, each with the sites that tell it.
 
-#### Block 2 · A ruler before the model · `0.2`
-Know how to measure before trusting a model.
+#### Block 2 · Always ready, and a ruler · `0.2`
+The day is there before you open it, and its quality has a number.
+- Closing the window leaves Wink next to the clock, where it looks for news on its own.
+  It starts with Windows if you say so. Brought forward from block 9, because waiting
+  for the day was the first thing that bothered.
 - A golden set: days of real news with the topics that mattered.
+- Days in several languages too: translating is one more way to be wrong.
 - Two scores: how well the topics are chosen, and how many sentences of a summary
   are really in its sources.
-- **Done when:** anyone can repeat both scores with one command.
+- **Done when:** the day is ready when you open Wink, and anyone can repeat both scores
+  with one command.
 
 #### Block 3 · Told well, on any computer · `0.3`
 The writing arrived in block 1. Here it gets the ruler of block 2.
@@ -118,7 +124,7 @@ The first theme that uses your own data.
 Build your profile in a few minutes, the way Pinterest does on first sign-up.
 - Starts with research on how other apps run their onboarding.
 - A grid of interest cards (pick at least three), related suggestions after
-  each pick, quick questions (languages, portfolio, what to ignore), an
+  each pick, quick questions (where you live, portfolio, what to ignore), an
   optional free-text field the local model uses to refine the profile, and a
   final review of the themes it built.
 - **Done when:** a new person ends up with a ready profile in a few minutes,
@@ -130,8 +136,7 @@ Build your profile in a few minutes, the way Pinterest does on first sign-up.
 You open it and everything is ready.
 - Automatic updates through the day, and a *Today* page with the best of every
   theme.
-- Closing the window leaves Wink next to the clock.
-- **Done when:** the day is ready without you running anything.
+- **Done when:** every theme is ready without you running anything.
 
 #### Block 10 · Other languages · `0.10`
 The whole app in Portuguese, and ready for more languages.

@@ -100,6 +100,8 @@ export interface components {
             wink: "waking" | "out" | "back";
             /** Sites */
             sites: number;
+            /** Countries */
+            countries: number;
             /** Visited */
             visited: number;
             /** To Tell */
@@ -172,6 +174,8 @@ export interface components {
             language: string;
             /** Sources */
             sources: number;
+            /** Countries */
+            countries: number;
             /**
              * Latest
              * Format: date-time

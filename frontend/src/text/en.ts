@@ -3,6 +3,7 @@
 export const en = {
   "day.title": "Technology today",
   "day.read": "{stories} stories on {sites} sites, {ago}.",
+  "day.read.countries": "{stories} stories from {countries} countries, {ago}.",
   "day.out.title": "Out looking for news.",
   "day.out": "{visited} of {sites} sites so far.",
   "day.telling.title": "Back with a lot to tell.",
@@ -28,6 +29,7 @@ export const en = {
 
   "topic.told.one": "Told by {source}",
   "topic.told": "Told by {count} sites",
+  "topic.told.countries": "{count} sites in {countries} countries",
   "topic.open": "Tell me more",
   "topic.close": "Fold it back",
   "topic.interested": "Interests me",

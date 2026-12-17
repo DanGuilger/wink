@@ -2,7 +2,7 @@
 
 import sqlite3
 import threading
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -101,13 +101,11 @@ class Store:
         ((latest,),) = self._all("SELECT max(answered) FROM source")
         return datetime.fromisoformat(latest) if latest else None
 
-    def stories(self, since: datetime, languages: Iterable[str]) -> list[Story]:
-        spoken = tuple(languages)
-        marks = ", ".join("?" * len(spoken))
+    def stories(self, since: datetime) -> list[Story]:
         rows = self._all(
             "SELECT link, source, language, title, summary, published, body FROM story"
-            f" WHERE published >= ? AND language IN ({marks}) ORDER BY published",
-            (since.isoformat(), *spoken),
+            " WHERE published >= ? ORDER BY published",
+            (since.isoformat(),),
         )
         return [
             Story(link, source, language, title, summary, datetime.fromisoformat(when), body)

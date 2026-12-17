@@ -15,15 +15,15 @@ import httpx2
 from wink import __version__
 from wink.news.story import Source, Story
 
-AT_ONCE = 12
+AT_ONCE = 24
 LONGEST_BODY = 6000  # characters: nobody needs more to understand a story
-TIMEOUT = httpx2.Timeout(20, connect=10)
+TIMEOUT = httpx2.Timeout(10, connect=5)  # one slow site must not keep the day waiting
 # Sites see a feed reader, and nothing about who is reading.
 HEADERS = {
     "User-Agent": f"Wink/{__version__} (+https://github.com/DanGuilger/wink)",
     "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5",
 }
-TAG = re.compile(r"<[^>]+>")
+TAG = re.compile(r"<(script|style)\b.*?</\1\s*>|<[^>]+>", re.DOTALL | re.IGNORECASE)
 SPACE = re.compile(r"\s+")
 LABEL = re.compile(r"^(\[\$\]|\(PR\))\s*")  # marks some sites put before a title
 
@@ -67,7 +67,8 @@ async def read(web: httpx2.AsyncClient, source: Source, stamp: tuple[str, str]) 
         return Reading(source, stamp=stamp)
     if answer.status_code != HTTPStatus.OK:
         return Reading(source, stamp=stamp, problem=f"HTTP {answer.status_code}")
-    stories = parse(answer.content, source, datetime.now(UTC))
+    # On a modest computer the longest feeds take a while, and the window needs answers.
+    stories = await asyncio.to_thread(parse, answer.content, source, datetime.now(UTC))
     if not stories:
         return Reading(source, stamp=stamp, problem="no stories")
     stamp = (answer.headers.get("ETag", ""), answer.headers.get("Last-Modified", ""))
@@ -75,7 +76,9 @@ async def read(web: httpx2.AsyncClient, source: Source, stamp: tuple[str, str]) 
 
 
 def parse(content: bytes, source: Source, now: datetime) -> tuple[Story, ...]:
-    found = feedparser.parse(content)  # pyright: ignore
+    # Only plain words are taken from here, so cleaning its HTML would be half of the work
+    # for nothing.
+    found = feedparser.parse(content, sanitize_html=False, resolve_relative_uris=False)  # pyright: ignore
     stories: list[Story] = []
     for entry in found.entries:  # pyright: ignore
         link = str(entry.get("link") or "")  # pyright: ignore

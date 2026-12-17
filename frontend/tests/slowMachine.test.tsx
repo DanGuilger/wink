@@ -16,6 +16,7 @@ vi.mock("../src/pigeon/Pigeon.tsx", () => ({
 const day = (title: string): Day => ({
   wink: "back",
   sites: 1,
+  countries: 1,
   visited: 1,
   to_tell: 0,
   told: 0,
@@ -32,6 +33,7 @@ const day = (title: string): Day => ({
       language: "en",
       pending: false,
       sources: 1,
+      countries: 1,
       latest: new Date().toISOString(),
       interested: null,
       tellings: [],

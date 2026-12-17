@@ -12,6 +12,7 @@ class Source:
     name: str
     language: str
     feed: str
+    country: str = ""  # where it is made, as an ISO code
 
 
 @dataclass(frozen=True)

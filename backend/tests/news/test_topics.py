@@ -85,3 +85,34 @@ def test_latest_is_the_newest_story():
     new = Story("x", "b", "en", old.title, "", NOW + timedelta(hours=2))
 
     assert group([old, new, *REST_OF_THE_DAY])[0].latest == new.published
+
+
+def test_a_name_inside_japanese_or_chinese_is_found():
+    found = together(
+        story("a", "Google introduces Gemini Titanium, a model for defense"),
+        story("b", "Googleの防御AI「Gemini Titanium」。ゼロデイ100件超を発見", language="ja"),
+        story("c", "谷歌发布Gemini Titanium安全模型", language="zh"),
+    )
+
+    assert found == [{"a", "b", "c"}]
+
+
+def test_the_same_story_without_spaces_between_words():
+    found = together(
+        story("a", "著作権侵害が指摘されていた海賊版サイトが閉鎖", language="ja"),
+        story("b", "海賊版サイトが閉鎖、著作権侵害の訴訟で", language="ja"),
+    )
+
+    assert found == [{"a", "b"}]
+
+
+def test_a_topic_that_grew_too_big_is_told_apart():
+    glasses = [
+        story(f"g{i}", f"Muse reaches the Meta smart glasses, part {i}") for i in range(9)
+    ]
+    india = [story(f"i{i}", f"Muse opens in India for shopping, part {i}") for i in range(9)]
+
+    found = together(*glasses, *india)
+
+    assert {s.source for s in glasses} in found
+    assert {s.source for s in india} in found

@@ -59,7 +59,10 @@ export function TopicCard({ topic, still, onSay }: TopicCardProps) {
       <p className="topic-told">
         {topic.sources === 1
           ? text("topic.told.one", { source: topic.tellings[0]?.source ?? "" })
-          : text("topic.told", { count: topic.sources })}
+          : text(topic.countries > 1 ? "topic.told.countries" : "topic.told", {
+              count: topic.sources,
+              countries: topic.countries,
+            })}
         {" · "}
         {ago(new Date(topic.latest))}
       </p>

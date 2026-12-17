@@ -16,6 +16,11 @@ PROMOTION = re.compile(
     | \bem\ (oferta|promoção)\b | \boferta\ relâmpago\b | \brecebe\ oferta\b | ^ofertas?\b
     | ^promoç(ão|ões)\b | \bcupo(m|ns)\b | \bmenor\ preço\b | \bpor\ menos\ de\ r\$
     | \bdesconto\ de\ (até\ )?(\d+%|r\$) | \b\d+%\ de\ desconto\b | \bonde\ (assistir|comprar)\b
+    | ^oferta\b | \ben\ oferta\b | \brebajad[oa]s?\b | \bchollos?\b | \bregalos?\ (para|tecnol)
+    | ^bons?\ plans?\b | \bcodes?\ promos?\b | \ben\ promo(tion)?\b | ^soldes\b
+    | ^anzeige: | \b(blitz)?angebote?\b.*(amazon|€|euro) | \bim\ angebot\b | \breduziert\b
+    | ^offert[ae]\b | \bin\ offerta\b | \bsconto\b | \b(minimo|prezzo)\ storico\b
+    | セール | お買い得 | 割引 | 到手价 | 优惠券 | 好价 | 할인
     """,
     re.IGNORECASE | re.VERBOSE,
 )

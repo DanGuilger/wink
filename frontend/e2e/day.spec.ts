@@ -22,11 +22,11 @@ test("tells what happened, with what more sites tell first", async ({ page }) =>
   await open(page);
 
   const first = page.getByRole("article").first();
-  await expect(first).toContainText("Told by 3 sites");
+  await expect(first).toContainText("3 sites in 2 countries");
   await expect(first.getByRole("heading")).toHaveText(LUMEN);
   const summary = page.getByRole("region", { name: "Technology today" });
   await expect(summary).toContainText(/Lumen/);
-  await expect(summary).toContainText("on 5 sites");
+  await expect(summary).toContainText("from 3 countries");
   await expect(page.getByText("Deals:")).toHaveCount(0);
 });
 
