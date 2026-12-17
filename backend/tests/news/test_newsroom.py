@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
@@ -582,3 +583,21 @@ def test_taking_an_answer_back_unlearns_it(writing_room: Newsroom, tmp_path: Pat
     assert writing_room.taste().of("subject:ai") > 0
     writing_room.say(topic.id, None)
     assert writing_room.taste().of("subject:ai") == 0
+
+
+def test_a_new_version_tells_again_but_remembers_the_reader(tmp_path: Path):
+    old = Store(tmp_path / "wink.db")
+    old.keep_writing("a", 3, "{}")
+    old.learn("a", True, ["subject:ai"])
+    old.correct("subject:phones", -1)
+    old.choose("start", "no")
+    with sqlite3.connect(tmp_path / "wink.db") as base:
+        base.execute("PRAGMA user_version = 1")
+    old.close()
+
+    new = Store(tmp_path / "wink.db")
+    assert new.writings() == {}
+    assert [lesson.traits for lesson in new.lessons()] == [("subject:ai",)]
+    assert new.corrections() == {"subject:phones": -1}
+    assert new.choice("start") == "no"
+    new.close()
