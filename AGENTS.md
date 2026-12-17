@@ -24,6 +24,7 @@ to the news and how well it chooses.
 | `docs/brand/` | The brand book and its exact values, `tokens.json` |
 | `docs/experiments/` | Quick tries that informed a decision |
 | `docs/performance.md` | What the interface costs, measured |
+| `docs/evaluation.md` | How well Wink chooses and how faithful it is, measured |
 | `backend/` | The API and everything that touches data, in Python |
 | `backend/src/wink/news/` | From the sites to the topics of the day |
 | `frontend/` | The interface, in TypeScript and React |

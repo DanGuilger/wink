@@ -78,16 +78,19 @@ The day is there before you open it, and its quality has a number.
   thing that bothered.
 - [x] Where there is nothing to write with, Wink offers to get it: Ollama and the model.
   Not planned at first, but without it an installed Wink could only repeat the sites.
-- [ ] A golden set: days of real news with the topics that mattered.
-- [ ] Days in several languages too: translating is one more way to be wrong.
-- [ ] Two scores: how well the topics are chosen, and how many sentences of a summary
+- [x] A golden set: two days of real news with the topics that mattered.
+- [x] In several languages too: translating is one more way to be wrong.
+- [x] [Two scores](evaluation.md): how well the topics are chosen, and how many sentences of a summary
   are really in its sources.
+- [x] What changes something for people comes first, and a story told twice becomes one page.
+- [ ] The maintainer reviews what was marked in the golden days.
 - **Done when:** the day is ready when you open Wink, and anyone can repeat both scores
   with one command.
 
 #### Block 3 · Told well, on any computer · `0.3`
 The writing arrived in block 1. Here it gets the ruler of block 2.
-- The small model as faithful as the large one: today it sometimes swaps who did what.
+- The small model as faithful as the large one, which reads its own text again before
+  showing it. The small one misses its own mistakes.
 - The source of every sentence, and not only of the whole topic.
 - More of Wink's voice in the summary of the day.
 - What may come next in a story, when its sources say so.
@@ -158,12 +161,16 @@ Ideas that are outside the current block wait here.
 
 - Skin picker inside the app.
 - Measuring on a real weaker computer, not only on a limited strong one.
-- Trademark search for the name "Wink" before the first public release: a
-  smart-home brand already uses it.
+- Settle the name before `1.0`: a smart-home brand, a photo editor and an AI news app
+  already use it.
 
 ## Retrospectives
 
 Three lines per finished block: what worked, what did not, what changes next.
+
+- **Block 1.** Worked: trying each idea on a real day before building it. Did not: a check
+  on a slow machine found four faults that a fast one hid. Next: the score comes before the
+  change.
 
 - **Block 0.** Worked: trying the hardest things first, a 3D pigeon and a small
   model on a modest computer. Did not: showing prototypes and terminal commands
