@@ -252,6 +252,13 @@ function useDelivery(
   // A pigeon that stops being drawn halfway never says that it is gone.
   const home = day?.wink === "back" && (still || !sent);
   const leave = useCallback(() => setSent(!still), [still]);
+  // A trip so quick that nobody saw it: the pigeon still goes out to bring what is new.
+  const before = useRef<Day>(undefined);
+  useEffect(() => {
+    const wasHome = before.current?.wink === "back" && day?.wink === "back";
+    if (wasHome && before.current?.updated !== day.updated) leave();
+    before.current = day;
+  }, [day, leave]);
 
   /** Changes what is on screen. Pages that were not there fly in from the pigeon. */
   const bring = useCallback(
