@@ -4,7 +4,7 @@ Wink grows one block at a time. A block is about one week of work, adds one
 capability and ends with something a person can open and use. Block N ships
 as version `0.N`; the last one ships as `1.0`.
 
-**Current block: 2 · Always ready, and a ruler**
+**Current block: 3 · What interests you**
 
 ## Blocks
 
@@ -56,7 +56,7 @@ Know what happened today, before any model.
 - [x] Topics ordered by how many sources tell them and how recent they are.
 - [x] The screen of the day: topics that unfold, are kept or let go.
 - [x] The day in running text: a summary at the top, and each topic told from beginning
-  to end with its sources below. Brought forward from block 3, because without it
+  to end with its sources below. Brought forward from the block about the texts, because without it
   the day was a list of other people's headlines.
 - [x] The summary comes first and each page lands as soon as it is written, instead of
   all of them at the end ([measured](performance.md#the-news)).
@@ -87,7 +87,16 @@ The day is there before you open it, and its quality has a number.
 - **Done when:** the day is ready when you open Wink, and anyone can repeat both scores
   with one command.
 
-#### Block 3 · Told well, on any computer · `0.3`
+#### Block 3 · What interests you · `0.3`
+Wink learns from you. Brought before the texts, because the buttons were there and changed
+nothing, and because learning needs days of use.
+- [x] "Interests me" and "Not for me" teach what you like: subjects, kinds of news and names.
+- [x] Every page says why it came: how many sites tell it, or what you like in it.
+- [x] You see what Wink learned, correct it and can make it forget.
+- [x] The biggest news always comes, whatever you like.
+- **Done when:** a test proves that the answers change the next day.
+
+#### Block 4 · Told well, on any computer · `0.4`
 The writing arrived in block 1. Here it gets the ruler of block 2.
 - The small model as faithful as the large one, which reads its own text again before
   showing it. The small one misses its own mistakes.
@@ -97,12 +106,6 @@ The writing arrived in block 1. Here it gets the ruler of block 2.
 - Without a model, the topics and headlines of block 1 stay.
 - **Done when:** the summaries reach the faithfulness agreed in block 2, on the
   modest hardware profile.
-
-#### Block 4 · What interests you · `0.4`
-Wink learns from you.
-- "Interests me" and "does not interest me" on every topic. Wink shows what it
-  learned and lets you correct it.
-- **Done when:** a test proves that the answers change the next day.
 
 #### Block 5 · Ask Wink · `0.5`
 Talk about a topic to understand it.
@@ -168,6 +171,9 @@ Ideas that are outside the current block wait here.
 
 Three lines per finished block: what worked, what did not, what changes next.
 
+- **Block 2.** Worked: measuring before changing, which dropped three ideas that looked
+  good. Did not: trusting one run of a score that moves by itself. Next: every change to
+  the texts is measured several times.
 - **Block 1.** Worked: trying each idea on a real day before building it. Did not: a check
   on a slow machine found four faults that a fast one hid. Next: the score comes before the
   change.

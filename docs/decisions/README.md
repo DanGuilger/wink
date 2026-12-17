@@ -43,3 +43,4 @@ Keep each file short: if it does not fit on one screen, it is two decisions.
 | [0008](0008-news-sources.md) | Every good source, for most people | Superseded by 0009 |
 | [0009](0009-news-from-everywhere.md) | News from everywhere, chosen by interest | Accepted |
 | [0010](0010-next-to-the-clock.md) | Next to the clock, with everything it needs | Accepted |
+| [0011](0011-learning-what-interests-you.md) | Learning what interests you, in a way you can read | Accepted |

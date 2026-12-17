@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from wink import __version__, startup
 from wink.app import create_app
+from wink.news.store import Store
 
 
 def client(interface: Path, host: str = "localhost") -> TestClient:
@@ -60,3 +61,29 @@ def test_opens_with_windows_only_if_the_reader_says_so(
     assert api.put("/api/start", json={"on": False}).json()["asked"]
     assert api.put("/api/start", json={"on": True}).json()["on"]
     assert turned == [False, True]
+
+
+def test_the_reader_sees_and_corrects_what_was_learned(tmp_path: Path):
+    store = Store(":memory:")
+    store.learn("a", True, ["subject:ai", "kind:business"])
+    store.learn("b", True, ["subject:ai"])
+    store.learn("c", False, ["subject:phones"])
+    api = TestClient(create_app(tmp_path, store=store), base_url="http://localhost")
+
+    learned = api.get("/api/taste").json()
+    levels = {trait["id"]: trait["level"] for trait in learned["traits"]}
+    assert learned["answers"] == 3
+    assert (levels["subject:ai"], levels["subject:phones"], levels["subject:cars"]) == (
+        1,
+        -1,
+        0,
+    )
+
+    learned = api.put("/api/taste/subject:ai", json={"level": -1}).json()
+    (ai,) = [trait for trait in learned["traits"] if trait["id"] == "subject:ai"]
+    assert (ai["level"], ai["yes"], ai["corrected"]) == (-1, 2, True)
+    assert api.put("/api/taste/subject:nothing", json={"level": 1}).status_code == 404
+
+    learned = api.delete("/api/taste").json()
+    assert learned["answers"] == 0
+    assert {trait["level"] for trait in learned["traits"]} == {0}

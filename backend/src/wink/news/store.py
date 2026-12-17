@@ -1,14 +1,17 @@
 """What Wink remembers, in one file on this computer."""
 
+import json
 import sqlite3
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from wink.news.feeds import Reading
+from wink.news.kinds import Sorted
 from wink.news.story import Story
+from wink.news.taste import Lesson
 
 KEEP = timedelta(days=7)
 SILENT_AFTER = 3  # failures in a row, or it could be one bad moment after days closed
@@ -28,9 +31,15 @@ CREATE TABLE IF NOT EXISTS source (
 CREATE TABLE IF NOT EXISTS writing (
     topic TEXT PRIMARY KEY, sites INTEGER NOT NULL, written TEXT NOT NULL, text TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS kind (
-    topic TEXT PRIMARY KEY, kind TEXT NOT NULL, written TEXT NOT NULL
+DROP TABLE IF EXISTS kind;
+CREATE TABLE IF NOT EXISTS sorting (
+    topic TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL, written TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS lesson (
+    topic TEXT PRIMARY KEY, interested INTEGER NOT NULL, said TEXT NOT NULL,
+    traits TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS correction (trait TEXT PRIMARY KEY, level INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS repeat (
     topic TEXT PRIMARY KEY, first TEXT NOT NULL, written TEXT NOT NULL
 );
@@ -97,7 +106,7 @@ class Store:
         with self._lock, self._base as base:
             base.execute("DELETE FROM story WHERE published < ?", (limit,))
             base.execute("DELETE FROM writing WHERE written < ?", (limit,))
-            base.execute("DELETE FROM kind WHERE written < ?", (limit,))
+            base.execute("DELETE FROM sorting WHERE written < ?", (limit,))
             base.execute("DELETE FROM repeat WHERE written < ?", (limit,))
 
     def stamps(self) -> dict[str, tuple[str, str]]:
@@ -160,17 +169,57 @@ class Store:
         with self._lock, self._base as base:
             base.execute("INSERT OR REPLACE INTO choice VALUES (?, ?)", (name, value))
 
-    def kinds(self) -> dict[str, str]:
-        """What kind of news each topic is, as far as it is known."""
-        return {topic: kind for topic, kind in self._all("SELECT topic, kind FROM kind")}
+    def sortings(self) -> dict[str, Sorted]:
+        """What each topic is, as far as it is known."""
+        rows = self._all("SELECT topic, kind, subject FROM sorting")
+        return {topic: Sorted(kind, subject) for topic, kind, subject in rows}
 
-    def keep_kinds(self, kinds: Mapping[str, str]) -> None:
+    def keep_sortings(self, found: Mapping[str, Sorted]) -> None:
         now = datetime.now(UTC).isoformat()
         with self._lock, self._base as base:
             base.executemany(
-                "INSERT OR REPLACE INTO kind VALUES (?, ?, ?)",
-                [(topic, kind, now) for topic, kind in kinds.items()],
+                "INSERT OR REPLACE INTO sorting VALUES (?, ?, ?, ?)",
+                [(topic, one.kind, one.subject, now) for topic, one in found.items()],
             )
+
+    def lessons(self) -> list[Lesson]:
+        """Every answer of the reader, with what the topic was like. They are kept for good."""
+        rows = self._all("SELECT interested, said, traits FROM lesson ORDER BY said")
+        return [
+            Lesson(bool(interested), datetime.fromisoformat(said), tuple(json.loads(traits)))
+            for interested, said, traits in rows
+        ]
+
+    def learn(self, topic: str, interested: bool | None, traits: Sequence[str]) -> None:
+        """None takes the answer back."""
+        now = datetime.now(UTC).isoformat()
+        with self._lock, self._base as base:
+            if interested is None:
+                base.execute("DELETE FROM lesson WHERE topic = ?", (topic,))
+            else:
+                base.execute(
+                    "INSERT OR REPLACE INTO lesson VALUES (?, ?, ?, ?)",
+                    (topic, interested, now, json.dumps(traits)),
+                )
+
+    def corrections(self) -> dict[str, int]:
+        """What the reader said about their own taste: more of it (1), as usual, or less."""
+        return {
+            trait: int(level)
+            for trait, level in self._all("SELECT trait, level FROM correction")
+        }
+
+    def correct(self, trait: str, level: int | None) -> None:
+        with self._lock, self._base as base:
+            if level is None:
+                base.execute("DELETE FROM correction WHERE trait = ?", (trait,))
+            else:
+                base.execute("INSERT OR REPLACE INTO correction VALUES (?, ?)", (trait, level))
+
+    def forget_taste(self) -> None:
+        with self._lock, self._base as base:
+            base.execute("DELETE FROM lesson")
+            base.execute("DELETE FROM correction")
 
     def repeats(self) -> dict[str, str]:
         """Topics that tell the same as another one, which was told first."""

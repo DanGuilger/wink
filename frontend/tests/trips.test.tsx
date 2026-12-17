@@ -45,6 +45,7 @@ const day = (title: string): Day => ({
       countries: 1,
       latest: new Date().toISOString(),
       interested: null,
+      why: [],
       tellings: [],
     },
   ],

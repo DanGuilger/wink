@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
@@ -11,9 +12,11 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
 from wink import __version__, startup
+from wink.news.kinds import SUBJECTS
 from wink.news.model_setup import ModelSetup, Setup
 from wink.news.newsroom import Day, Newsroom
 from wink.news.store import Store
+from wink.news.taste import CLEAR, Taste
 
 PACKED = Path(__file__).with_name("interface")  # inside Wink.exe
 BUILT = Path(__file__).resolve().parents[3] / "frontend" / "dist"  # in the repository
@@ -36,6 +39,27 @@ class Start(BaseModel):
     possible: bool
     on: bool
     asked: bool  # whether the reader already answered
+
+
+class Trait(BaseModel):
+    """Something about the news the reader likes or not, like a subject or a company."""
+
+    id: str  # what sort of trait it is and which one, as in subject:ai
+    level: Literal[-1, 0, 1]  # less of it, as usual, or more
+    yes: int  # answers that taught it
+    no: int
+    corrected: bool  # whether the reader set it
+
+
+class Learned(BaseModel):
+    """What Wink learned, and every subject the reader can set."""
+
+    traits: list[Trait]
+    answers: int
+
+
+class Correction(BaseModel):
+    level: Literal[-1, 0, 1] | None  # None goes back to what was learned
 
 
 class StartChoice(BaseModel):
@@ -70,6 +94,24 @@ def create_app(
     return app
 
 
+def _learned(taste: Taste, answers: int) -> Learned:
+    known = taste.learned()
+    others = [trait for trait in map("subject:{}".format, SUBJECTS) if trait not in known]
+    return Learned(
+        answers=answers,
+        traits=[
+            Trait(
+                id=trait,
+                level=0 if abs(taste.of(trait)) < CLEAR else 1 if taste.of(trait) > 0 else -1,
+                yes=taste.answers[trait][True],
+                no=taste.answers[trait][False],
+                corrected=trait in taste.corrections,
+            )
+            for trait in [*known, *others]
+        ],
+    )
+
+
 def _api(newsroom: Newsroom, store: Store, setup: Setup) -> APIRouter:
     api = APIRouter(prefix="/api")
 
@@ -93,6 +135,25 @@ def _api(newsroom: Newsroom, store: Store, setup: Setup) -> APIRouter:
         """Remembers whether a topic interests the reader."""
         if not newsroom.say(topic, interest.interested):
             raise HTTPException(404, "There is no such topic today")
+
+    @api.get("/taste", operation_id="getTaste")
+    def taste() -> Learned:  # pyright: ignore[reportUnusedFunction]
+        """What Wink learned from the answers of the reader."""
+        return _learned(newsroom.taste(), len(store.lessons()))
+
+    @api.put("/taste/{trait}", operation_id="correctTaste")
+    def correct(trait: str, correction: Correction) -> Learned:  # pyright: ignore[reportUnusedFunction]
+        """What the reader says about their own taste wins over what was learned."""
+        if trait not in {one.id for one in taste().traits}:
+            raise HTTPException(404, "There is no such trait")
+        store.correct(trait, correction.level)
+        return taste()
+
+    @api.delete("/taste", operation_id="forgetTaste")
+    def forget() -> Learned:  # pyright: ignore[reportUnusedFunction]
+        """Starts again, as if nothing had ever been answered."""
+        store.forget_taste()
+        return taste()
 
     @api.get("/model", operation_id="getModel")
     async def model() -> ModelSetup:  # pyright: ignore[reportUnusedFunction]

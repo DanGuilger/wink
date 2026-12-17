@@ -3,12 +3,12 @@
 import hashlib
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 
 from pydantic import BaseModel
 
-from wink.news.kinds import matters
+from wink.news.kinds import Sorted, matters
 from wink.news.promotions import is_promotion
 from wink.news.reader import Reader
 from wink.news.sentences import ENOUGH_WORDS, glance
@@ -19,7 +19,9 @@ WINDOW = timedelta(hours=48)  # stories that can belong to a topic
 TODAY = timedelta(hours=26)  # a topic nobody told in this long is over
 HALF_LIFE = 16.0  # hours for a topic to matter half as much
 TOPICS = 40
-NO_KINDS: Mapping[str, str] = {}
+FIRST_PAGE = 8  # topics in the summary of the day, each with its page
+FOR_EVERYONE = 3  # the biggest ones are on the first page whatever the reader likes
+UNSORTED: Mapping[str, Sorted] = {}
 # A story that all the sites of the reader's country tell weighs as if this many more told it.
 # The last number keeps a country with only a site or two from shouting.
 HOME = 100.0
@@ -56,6 +58,7 @@ class TopicOfTheDay(BaseModel):
     countries: int  # where those sites are
     latest: datetime
     interested: bool | None
+    why: list[str] = []  # the traits the reader likes in it. Empty when it is not for that
     tellings: list[Telling]
 
 
@@ -72,20 +75,32 @@ def biggest(
     sources: Mapping[str, Source],
     reader: Reader,
     now: datetime,
-    kinds: Mapping[str, str] = NO_KINDS,
+    sortings: Mapping[str, Sorted] = UNSORTED,
+    taste: Callable[[Topic], float] = lambda _: 1.0,
 ) -> list[Topic]:
     """What matters most first, with a little more ear for where the reader lives.
 
-    `kinds` are the ones already known, by the id of the topic.
+    `sortings` are the ones already known, by the id of the topic, and `taste` is how many
+    times more each topic matters to the reader. What is big for everyone stays on the first
+    page, so nobody misses it for not having asked.
     """
     home = frozenset(
         s.id for s in sources.values() if s.country and s.country == reader.country
     )
 
     def weight(topic: Topic) -> float:
-        return importance(topic, now, home) * matters(kinds.get(topic_id(topic)))
+        known = sortings.get(topic_id(topic))
+        return importance(topic, now, home) * matters(known.kind if known else None)
 
-    return sorted(topics, key=weight, reverse=True)
+    weights = {id(topic): weight(topic) for topic in topics}
+    for_everyone = sorted(topics, key=lambda topic: -weights[id(topic)])
+    for_reader = sorted(topics, key=lambda topic: -weights[id(topic)] * taste(topic))
+    first = for_reader[:FIRST_PAGE]
+    missing = [t for t in for_everyone[:FOR_EVERYONE] if all(t is not one for one in first)]
+    if missing:
+        first = first[: FIRST_PAGE - len(missing)] + missing
+    chosen = {id(topic) for topic in first}
+    return first + [topic for topic in for_reader if id(topic) not in chosen]
 
 
 def tell(

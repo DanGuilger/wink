@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { components, paths } from "./schema.ts";
 
 export type ModelSetup = components["schemas"]["ModelSetup"];
+export type Learned = components["schemas"]["Learned"];
+export type Trait = components["schemas"]["Trait"];
 export type Start = components["schemas"]["Start"];
 
 const PROGRESS_MS = 700;
@@ -62,4 +64,23 @@ export function useStart() {
       .catch(() => undefined);
   };
   return { start, choose };
+}
+
+/** What Wink learned from the reader, and how to correct it. */
+export function useTaste() {
+  const [api] = useState(client);
+  const [learned, setLearned] = useState<Learned>();
+
+  const keep = useCallback((answer: Promise<{ data?: Learned }>) => {
+    answer.then(({ data }) => data && setLearned(data)).catch(() => undefined);
+  }, []);
+
+  useEffect(() => keep(api.GET("/api/taste")), [api, keep]);
+
+  return {
+    learned,
+    correct: (trait: string, level: Trait["level"] | null) =>
+      keep(api.PUT("/api/taste/{trait}", { params: { path: { trait } }, body: { level } })),
+    forget: () => keep(api.DELETE("/api/taste")),
+  };
 }
