@@ -42,6 +42,11 @@ export const en = {
   "topic.says": "{source}:",
   "topic.moreSites": "And {count} more: {names}.",
 
+  "start.offer":
+    "I can open with Windows, next to the clock, and have this ready before you ask.",
+  "start.yes": "Open with Windows",
+  "start.no": "No, thanks",
+
   "theme.technology": "Technology",
 
   "time.now": "just now",

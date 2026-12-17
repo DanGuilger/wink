@@ -55,6 +55,14 @@ Name: "{autodesktop}\Wink"; Filename: "{app}\Wink.exe"; AppUserModelID: "Wink"; 
 [Run]
 Filename: "{app}\Wink.exe"; Description: "Open Wink"; Flags: nowait postinstall skipifsilent
 
+[UninstallRun]
+; It may be next to the clock, without a window.
+Filename: "{app}\Wink.exe"; Parameters: "--leave"; RunOnceId: "Leave"; Flags: runhidden
+
+[Registry]
+; Written by Wink itself when the person asks for it. It has to go with the program.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Wink"; ValueType: none; Flags: uninsdeletevalue dontcreatekey
+
 [Messages]
 SetupWindowTitle=Wink
 WelcomeLabel1=Hello. I am Wink.
@@ -77,6 +85,16 @@ const
   // What draws the window: part of Windows 11 and of nearly every Windows 10.
   EngineKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   EngineSetup = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
+
+// An older Wink may be next to the clock, and its files cannot change while it is there.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Result := '';
+  if FileExists(ExpandConstant('{app}\Wink.exe')) then
+    Exec(ExpandConstant('{app}\Wink.exe'), '--leave', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
 
 function HasVersion(Root: Integer; Key: String): Boolean;
 var

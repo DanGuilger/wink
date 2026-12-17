@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import type { Start } from "../src/api/useAsked.ts";
 import type { Day, Topic } from "../src/api/useDay.ts";
 import { DayScreen } from "../src/day/DayScreen.tsx";
 
@@ -41,10 +42,12 @@ const back = (...topics: Topic[]): Day => ({
 });
 
 let answer: Day | undefined;
+let start: Start;
 let said: [url: string, body: unknown][];
 
 beforeEach(() => {
   said = [];
+  start = { possible: false, on: false, asked: false };
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({
     matches: true, // reduced motion: the scene is a picture, and needs no graphics
@@ -54,10 +57,13 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (request: Request) => {
     if (!answer) throw new TypeError("Failed to fetch");
     if (request.method === "PUT") {
-      said.push([new URL(request.url).pathname, await request.json()]);
+      const path = new URL(request.url).pathname;
+      said.push([path, await request.json()]);
+      if (path === "/api/start") return Response.json({ ...start, asked: true });
       return new Response(null, { status: 204 });
     }
-    return Response.json(answer);
+    const about = new URL(request.url).pathname;
+    return Response.json(about === "/api/start" ? start : answer);
   });
 });
 
@@ -265,4 +271,15 @@ test("says when the engine is not answering, and recovers on its own", async () 
 
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByRole("article")).toBeVisible();
+});
+
+test("offers to open with Windows only until there is an answer", async () => {
+  start = { possible: true, on: false, asked: false };
+  await open(back(topic("a")));
+
+  fireEvent.click(screen.getByRole("button", { name: "No, thanks" }));
+  await pass(0);
+
+  expect(said).toContainEqual(["/api/start", { on: false }]);
+  expect(screen.queryByText(/open with Windows/)).toBeNull();
 });

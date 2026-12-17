@@ -154,6 +154,17 @@ test("shows its first words quickly on a slow processor", async ({ page }) => {
 
 inEveryWindow("the day", open);
 
+/** A computer where Wink could open with Windows. */
+async function openWithOffers(page: Page): Promise<void> {
+  await page.route("**/api/start", (route) =>
+    route.fulfill({ json: { possible: true, on: false, asked: false } }),
+  );
+  await open(page);
+  await expect(page.getByRole("button", { name: "Open with Windows" })).toBeVisible();
+}
+
+inEveryWindow("what Wink offers", openWithOffers);
+
 test("an unfolded topic fits a small window", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 600 });
   await open(page);

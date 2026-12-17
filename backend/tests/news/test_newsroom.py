@@ -421,3 +421,45 @@ def test_code_inside_a_story_is_never_read_as_words():
     text = feeds.plain("<p>Lumen</p><script>alert('no')</script><style>p {}</style> won.")
 
     assert text == "Lumen won."
+
+
+async def work_a_little(room: Newsroom) -> None:
+    work = asyncio.create_task(room.work())
+    await asyncio.sleep(0.3)
+    work.cancel()
+
+
+def test_waits_for_a_good_moment_to_go_out(web: Web, tmp_path: Path):
+    store = Store(tmp_path / "wink.db")
+    busy = Newsroom(store, SOURCES, READER, no_model, is_a_bad_moment=lambda: True)
+    asyncio.run(work_a_little(busy))
+    assert web.asked == []
+
+    free = Newsroom(store, SOURCES, READER, no_model)
+    asyncio.run(work_a_little(free))
+    assert len(web.asked) == len(SOURCES)
+    store.close()
+
+
+def test_a_failed_trip_keeps_the_day_it_had(room: Newsroom, web: Web):
+    asyncio.run(room.fly())
+    before = room.today()
+    for host in ("one", "two", "three"):
+        web.pages[f"{host}.example"] = httpx2.ConnectError("no network")
+
+    asyncio.run(room.fly())
+
+    assert not room.today().online
+    assert room.today().updated == before.updated
+    assert room.today().topics == before.topics
+
+
+def test_remembers_what_the_reader_decided(tmp_path: Path):
+    store = Store(tmp_path / "wink.db")
+    assert store.choice("start") is None
+    store.choose("start", "no")
+    store.close()
+
+    again = Store(tmp_path / "wink.db")
+    assert again.choice("start") == "no"
+    again.close()

@@ -39,6 +39,9 @@ Wink writes with a local model through [Ollama](https://ollama.com/): run
 `ollama pull gemma4:e2b` once, or `ollama pull gemma4:e4b` if you have a graphics card
 with 8 GB or more. Without a model, Wink shows the day in the words of the sites.
 
+On Windows, closing the window leaves Wink next to the clock, so the day is ready when you
+open it. *Leave*, in its menu there, closes it for real.
+
 It opens in its own window, under the sky of whatever time it is. On Linux that
 window needs GTK or Qt with a web engine; without them, Wink opens in your
 browser. A Windows installer comes with `0.1`.

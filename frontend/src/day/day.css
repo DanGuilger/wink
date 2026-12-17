@@ -484,6 +484,23 @@
   margin-top: 6px;
 }
 
+/* What Wink offers to do, once and only if the reader says so. */
+.offer .button {
+  margin-top: 14px;
+}
+
+.day-offer {
+  max-width: 34em;
+  margin: 18px 0 10px;
+}
+
+.offer-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+}
+
 .day-notice {
   position: fixed;
   bottom: var(--edge);

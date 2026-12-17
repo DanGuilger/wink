@@ -13,6 +13,7 @@ from webview.errors import WebViewException
 from wink import __main__ as wink
 from wink import single, window
 from wink.news.newsroom import Newsroom
+from wink.news.store import Store
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +32,7 @@ def opened(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """What Wink opened, instead of opening it."""
     log: list[str] = []
 
-    def in_window(address: str) -> None:
+    def in_window(address: str, *_: object) -> None:
         log.append(f"window {address}")
 
     def in_browser(address: str) -> None:
@@ -41,7 +42,7 @@ def opened(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(wink.webbrowser, "open", in_browser)
     monkeypatch.setattr(wink, "wait", lambda: None)
 
-    def is_first(when_opened_again: object) -> bool:
+    def is_first(*_: object) -> bool:
         return True
 
     monkeypatch.setattr(wink.single, "is_first", is_first)
@@ -68,7 +69,7 @@ def test_uses_the_browser_when_there_is_no_window(
 
 
 def test_the_engine_answers_while_open_and_stops_after(tmp_path: Path):
-    with wink.engine(0, tmp_path / "wink.db") as address:
+    with wink.engine(0, Store(":memory:")) as address:
         with urllib.request.urlopen(f"{address}/api/status") as answer:
             assert answer.status == 200
 
@@ -78,14 +79,14 @@ def test_the_engine_answers_while_open_and_stops_after(tmp_path: Path):
 
 def test_says_when_the_port_is_taken(tmp_path: Path):
     with (
-        wink.engine(0, tmp_path / "wink.db") as address,
+        wink.engine(0, Store(":memory:")) as address,
         pytest.raises(SystemExit, match="using port"),
     ):
         wink.main(["--no-window", "--port", address.rsplit(":", 1)[1]])
 
 
 def test_a_second_copy_opens_nothing(opened: list[str], monkeypatch: pytest.MonkeyPatch):
-    def is_not_first(when_opened_again: object) -> bool:
+    def is_not_first(*_: object) -> bool:
         return False
 
     monkeypatch.setattr(wink.single, "is_first", is_not_first)
@@ -97,13 +98,19 @@ def test_a_second_copy_opens_nothing(opened: list[str], monkeypatch: pytest.Monk
 
 @pytest.mark.skipif(sys.platform != "win32", reason="one copy at a time is for Windows")
 def test_opening_again_calls_the_first_copy(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(single, "NAME", "Local\\Wink.Test")
-    called = threading.Event()
+    monkeypatch.setattr(single, "NAME", "Local\\Wink.Test.Open")
+    monkeypatch.setattr(single, "LEAVE", "Local\\Wink.Test.Leave")
+    monkeypatch.setattr(single, "PATIENCE", 0.3)
+    called, sent_away = threading.Event(), threading.Event()
+    assert single.send_away()  # nobody to send away
 
-    assert single.is_first(when_opened_again=called.set)
-    assert not single.is_first(when_opened_again=called.set)
+    assert single.is_first(called.set, sent_away.set)
+    assert not single.is_first(called.set, sent_away.set)
 
     assert called.wait(timeout=5)
+    assert not sent_away.is_set()
+    assert not single.send_away()  # it was asked, but this one never goes
+    assert sent_away.wait(timeout=5)
 
 
 def test_asks_for_the_build_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

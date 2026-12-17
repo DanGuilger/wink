@@ -24,6 +24,8 @@ from wink.news.story import Source, Story
 from wink.news.writer import Account, Writing
 
 EVERY = timedelta(minutes=30)
+OFFLINE = timedelta(minutes=1)  # the network often wakes up after the computer
+LOOK = 15.0  # seconds between one look at the clock and the next
 WELCOME = timedelta(seconds=4)  # time to greet whoever opened Wink before going out
 
 FIRST_PAGE = 8  # topics in the summary of the day, each with its page
@@ -80,12 +82,15 @@ class Newsroom:
         sources: list[Source] | None = None,
         reader: Reader | None = None,
         find_models: FindModels = model.find,
+        is_a_bad_moment: Callable[[], bool] = lambda: False,
     ) -> None:
         self.reader = reader or of_this_computer()
         self.sources = sources or technology()
         self._by_id = {source.id: source for source in self.sources}
         self._store = store
         self._find_models = find_models
+        self._is_a_bad_moment = is_a_bad_moment
+        self._next: datetime | None = None
         self._writing: asyncio.Task[None] | None = None
         self._tellers: list[Model] = []
         self._awake = False
@@ -166,8 +171,10 @@ class Newsroom:
             # summary is finished after Wink is back.
             with suppress(TimeoutError):
                 await asyncio.wait_for(summary.wait(), WAIT_FOR_SUMMARY)
-            self._updated = datetime.now(UTC)
+            if self._online:
+                self._updated = datetime.now(UTC)
         finally:
+            self._next = datetime.now(UTC) + (EVERY if self._online else OFFLINE)
             self._out = False
 
     async def _wake_a_teller(self) -> None:
@@ -288,11 +295,18 @@ class Newsroom:
         last = self._store.last_answer()
         if last and self._topics:
             self._updated = last
-            rested = datetime.now(UTC) - last
-            await asyncio.sleep(max(WELCOME, EVERY - rested).total_seconds())
+            self._next = max(last + EVERY, datetime.now(UTC) + WELCOME)
         while True:
-            await self.fly()
-            await asyncio.sleep(EVERY.total_seconds())
+            # By the clock on the wall: the computer may have slept in between.
+            if self._is_time() and not self._is_a_bad_moment():
+                await self.fly()
+            wait = LOOK
+            if self._next:
+                wait = min(LOOK, max(0.0, (self._next - datetime.now(UTC)).total_seconds()))
+            await asyncio.sleep(max(1.0, wait))
+
+    def _is_time(self) -> bool:
+        return self._next is None or datetime.now(UTC) >= self._next
 
 
 def ordinary_words(stories: list[Story]) -> frozenset[str]:

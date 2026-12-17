@@ -84,6 +84,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start
+         * @description Whether Wink opens with the computer, and whether it may offer to.
+         */
+        get: operations["getStart"];
+        /**
+         * Choose
+         * @description The reader's answer. Wink never turns this on by itself.
+         */
+        put: operations["chooseStart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -130,6 +154,23 @@ export interface components {
         Interest: {
             /** Interested */
             interested: boolean | null;
+        };
+        /**
+         * Start
+         * @description Whether Wink opens with the computer.
+         */
+        Start: {
+            /** Possible */
+            possible: boolean;
+            /** On */
+            on: boolean;
+            /** Asked */
+            asked: boolean;
+        };
+        /** StartChoice */
+        StartChoice: {
+            /** On */
+            on: boolean;
         };
         /** Status */
         Status: {
@@ -291,6 +332,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Start"];
+                };
+            };
+        };
+    };
+    chooseStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Start"];
+                };
             };
             /** @description Validation Error */
             422: {

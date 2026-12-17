@@ -4,7 +4,7 @@ Wink grows one block at a time. A block is about one week of work, adds one
 capability and ends with something a person can open and use. Block N ships
 as version `0.N`; the last one ships as `1.0`.
 
-**Current block: 1 · The topics of the day**
+**Current block: 2 · Always ready, and a ruler**
 
 ## Blocks
 
@@ -72,12 +72,13 @@ Know what happened today, before any model.
 
 #### Block 2 · Always ready, and a ruler · `0.2`
 The day is there before you open it, and its quality has a number.
-- Closing the window leaves Wink next to the clock, where it looks for news on its own.
-  It starts with Windows if you say so. Brought forward from block 9, because waiting
-  for the day was the first thing that bothered.
-- A golden set: days of real news with the topics that mattered.
-- Days in several languages too: translating is one more way to be wrong.
-- Two scores: how well the topics are chosen, and how many sentences of a summary
+- [x] Closing the window leaves Wink next to the clock, where it looks for news on its own
+  and waits while you are on battery or something fills the screen. It starts with Windows
+  if you say so. Brought forward from block 9, because waiting for the day was the first
+  thing that bothered.
+- [ ] A golden set: days of real news with the topics that mattered.
+- [ ] Days in several languages too: translating is one more way to be wrong.
+- [ ] Two scores: how well the topics are chosen, and how many sentences of a summary
   are really in its sources.
 - **Done when:** the day is ready when you open Wink, and anyone can repeat both scores
   with one command.
