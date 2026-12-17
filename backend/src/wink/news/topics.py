@@ -71,7 +71,7 @@ def _gather(stories: Sequence[Story], alike: float, alike_topics: float) -> list
     seen_in = Counter(word for found in words for word in found)
     total = len(stories)
     vectors = [
-        _unit(
+        unit(
             {
                 word: weight * math.log(1 + total / seen_in[word])
                 for word, weight in found.items()
@@ -88,7 +88,7 @@ def _gather(stories: Sequence[Story], alike: float, alike_topics: float) -> list
         close = {topic for word in _rarest(vectors[i]) for topic in topics_with[word]}
         best, likeness = -1, alike
         for topic in close:
-            found = _likeness(vectors[i], centers[topic])
+            found = closeness(vectors[i], centers[topic])
             if found >= likeness:
                 best, likeness = topic, found
         if best < 0:
@@ -96,12 +96,12 @@ def _gather(stories: Sequence[Story], alike: float, alike_topics: float) -> list
             members.append([])
             centers.append({})
         members[best].append(i)
-        centers[best] = _unit(_sum(vectors[j] for j in members[best]))
+        centers[best] = unit(_sum(vectors[j] for j in members[best]))
         for word in _rarest(vectors[i]):
             topics_with[word].add(best)
     members = _join(members, centers, vectors, alike_topics)
     members = [part for group_ in members for part in _free_strays(group_, vectors)]
-    centers = [_unit(_sum(vectors[j] for j in group_)) for group_ in members]
+    centers = [unit(_sum(vectors[j] for j in group_)) for group_ in members]
     return [
         _topic([stories[i] for i in group_], [vectors[i] for i in group_], center)
         for group_, center in zip(members, centers, strict=True)
@@ -117,10 +117,10 @@ def _join(
     topics_with: defaultdict[str, set[int]] = defaultdict(set)
     for i in sorted(topics, key=lambda i: -len(topics[i])):
         near = {j for word in _rarest(center[i]) for j in topics_with[word]}
-        best = max(near, key=lambda j: _likeness(center[i], center[j]), default=None)
-        if best is not None and _likeness(center[i], center[best]) >= alike:
+        best = max(near, key=lambda j: closeness(center[i], center[j]), default=None)
+        if best is not None and closeness(center[i], center[best]) >= alike:
             topics[best] += topics.pop(i)
-            center[best] = _unit(_sum(vectors[j] for j in topics[best]))
+            center[best] = unit(_sum(vectors[j] for j in topics[best]))
             i = best
         for word in _rarest(center[i]):
             topics_with[word].add(i)
@@ -130,8 +130,8 @@ def _join(
 def _free_strays(members: list[int], vectors: list[Vector]) -> list[list[int]]:
     if len(members) < 3:
         return [members]
-    center = _unit(_sum(vectors[j] for j in members))
-    kept = [j for j in members if _likeness(vectors[j], center) >= STRAY]
+    center = unit(_sum(vectors[j] for j in members))
+    kept = [j for j in members if closeness(vectors[j], center) >= STRAY]
     return [kept] * bool(kept) + [[j] for j in members if j not in kept]
 
 
@@ -139,7 +139,7 @@ def _topic(stories: list[Story], vectors: list[Vector], center: Vector) -> Topic
     """The most typical story comes first: it says what the others agree on."""
     typical = sorted(
         zip(stories, vectors, strict=True),
-        key=lambda pair: -_likeness(pair[1], center),
+        key=lambda pair: -closeness(pair[1], center),
     )
     return Topic(tuple(story for story, _ in typical))
 
@@ -158,7 +158,7 @@ def _words(story: Story) -> Vector:
                 for i in range(len(found) - 1):
                     words.setdefault(found[i : i + 2], weight * PAIR_WEIGHT)
                 continue
-            word = _plain(found)
+            word = plain(found)
             if len(word) < 2 or word in common:
                 continue
             name = any(c.isdigit() for c in found) or (
@@ -175,7 +175,7 @@ def _is_shouting(text: str) -> bool:
     return text.isupper() or sum(word[0].isupper() for word in words) > 0.6 * len(words)
 
 
-def _plain(word: str) -> str:
+def plain(word: str) -> str:
     """Without accents, capitals or plural."""
     letters = unicodedata.normalize("NFKD", word.lower())
     plain = "".join(c for c in letters if not unicodedata.combining(c))
@@ -186,7 +186,7 @@ def _rarest(vector: Vector, count: int = 8) -> list[str]:
     return sorted(vector, key=lambda word: -vector[word])[:count]
 
 
-def _unit(vector: Vector) -> Vector:
+def unit(vector: Vector) -> Vector:
     length = math.sqrt(sum(value * value for value in vector.values())) or 1.0
     return {word: value / length for word, value in vector.items()}
 
@@ -199,7 +199,7 @@ def _sum(vectors: Iterable[Vector]) -> Vector:
     return dict(total)
 
 
-def _likeness(a: Vector, b: Vector) -> float:
+def closeness(a: Vector, b: Vector) -> float:
     if len(a) > len(b):
         a, b = b, a
     return sum(value * b[word] for word, value in a.items() if word in b)

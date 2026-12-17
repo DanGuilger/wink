@@ -463,3 +463,20 @@ def test_remembers_what_the_reader_decided(tmp_path: Path):
     again = Store(tmp_path / "wink.db")
     assert again.choice("start") == "no"
     again.close()
+
+
+def test_a_story_told_twice_becomes_one_page_with_both_sources(
+    writing_room: Newsroom, monkeypatch: pytest.MonkeyPatch
+):
+    def the_second_repeats(pages: list[tuple[str, str]]) -> list[int | None]:
+        return [None, *[0] * (len(pages) - 1)] if pages else []
+
+    asyncio.run(fly_and_write(writing_room))
+    before = len(writing_room.today().topics)
+    monkeypatch.setattr(newsroom.repeats, "first_told", the_second_repeats)
+    asyncio.run(fly_and_write(writing_room))
+
+    (topic,) = writing_room.today().topics
+    assert before >= 1
+    assert {telling.source for telling in topic.tellings} == {"One", "Two"}
+    assert topic.sources == 2

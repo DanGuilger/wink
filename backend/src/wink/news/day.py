@@ -153,6 +153,16 @@ def _tell(
     )
 
 
+def join(first: TopicOfTheDay, again: TopicOfTheDay) -> None:
+    """Both tell the same: the first one keeps its words and gets the other's sources."""
+    known = {telling.source for telling in first.tellings}
+    new = [telling for telling in again.tellings if telling.source not in known]
+    first.tellings += new
+    first.sources += len(new)
+    first.countries = max(first.countries, again.countries)
+    first.latest = max(first.latest, again.latest)
+
+
 def _rank(language: str, reader: Reader) -> int:
     known = reader.languages
     return known.index(language) if language in known else len(known)
