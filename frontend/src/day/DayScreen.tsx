@@ -278,10 +278,7 @@ function useDelivery(
       if (kept && day.wink === "back") setShown(withoutLetGo(day));
     } else if (day.wink === "back") {
       // The summary comes first, and each page as soon as it is written.
-      if (still)
-        setShown((now) =>
-          now?.updated === day.updated ? retold(now, day) : withoutLetGo(day),
-        );
+      if (still) setShown((now) => delivered(now, day));
       else bring((now) => now && retold(now, day));
     }
   }, [day, startsHome, still, bring]);
@@ -290,7 +287,7 @@ function useDelivery(
     (moment: Moment) => {
       if (moment === "gone") setSent(false);
       const brought = latest.current;
-      if (moment === "delivers" && brought) bring(() => withoutLetGo(brought));
+      if (moment === "delivers" && brought) bring((now) => delivered(now, brought));
     },
     [bring],
   );
@@ -322,6 +319,11 @@ function wings(roof: HTMLElement, railing: HTMLElement): Point {
     x: frame.left + frame.width * WINGS.x,
     y: frame.top + frame.height * WINGS.y,
   };
+}
+
+/** What is on screen after a delivery. The pigeon also lands with nothing new to bring. */
+function delivered(shown: Day | undefined, day: Day): Day {
+  return shown?.updated === day.updated ? retold(shown, day) : withoutLetGo(day);
 }
 
 /** A page let go stays where it fell until the next delivery, to be brought back. */
