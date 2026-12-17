@@ -12,6 +12,7 @@
     "build": "pnpm --filter @wink/frontend build",
     "start": "pnpm build && uv run --project backend wink",
     "package": "pnpm build && uv run --directory backend pyinstaller wink.spec --noconfirm --clean --log-level WARN --distpath ../dist --workpath ../dist/work",
+    "installer": "pnpm package && uv run --project backend python backend/installer/build.py",
     "check": "pnpm check:style && pnpm check:types",
     "check:style": "biome check . && uv run --project backend ruff check . && uv run --project backend ruff format --check .",
     "check:types": "uv run --project backend pyright -p backend && pnpm --filter @wink/frontend check",

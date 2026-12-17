@@ -44,7 +44,8 @@ window needs GTK or Qt with a web engine; without them, Wink opens in your
 browser. A Windows installer comes with `0.1`.
 
 On Windows, `pnpm package` makes `dist/Wink/Wink.exe`, which opens with a double
-click and needs none of the tools above.
+click and needs none of the tools above. `pnpm installer` wraps it in an installer, with
+[Inno Setup](https://jrsoftware.org/isinfo.php).
 
 ![Wink at dusk: the summary of the day next to the newsprint pigeon on the rooftop, and the first topics below. The news in it is made up](docs/app.jpg)
 

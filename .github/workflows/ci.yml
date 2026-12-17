@@ -38,14 +38,22 @@ jobs:
       - run: pnpm check
       - run: pnpm --filter @wink/frontend exec playwright install --with-deps chromium
       - run: pnpm test
-      - name: Wink.exe opens
+      - uses: ./.github/actions/installer
+        if: matrix.system == 'Windows'
+      - name: Installs, opens and leaves
         if: matrix.system == 'Windows'
         shell: bash
         run: |
-          pnpm package
-          ./dist/Wink/Wink.exe --no-window &
+          ./dist/Wink-Setup-*.exe //VERYSILENT //SUPPRESSMSGBOXES //NORESTART
+          home="$(cygpath "$LOCALAPPDATA")/Programs/Wink"
+          test -f "$(cygpath "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Wink.lnk"
+          "$home/Wink.exe" --no-window --forget &
           curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused \
             http://127.0.0.1:4610/api/status
+          taskkill //F //IM Wink.exe
+          "$home/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES
+          for _ in $(seq 20); do test -e "$home/Wink.exe" || exit 0; sleep 1; done
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
