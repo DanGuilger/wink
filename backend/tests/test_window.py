@@ -144,3 +144,13 @@ def test_the_window_can_only_reach_this_computer(monkeypatch: pytest.MonkeyPatch
     window.show("http://127.0.0.1:1")
 
     assert rules_at_start == ['--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"']
+
+
+@pytest.mark.parametrize(
+    ("screen", "size"),
+    [((1920, 1080), (1440, 960)), ((1366, 768), (1286, 648)), ((640, 480), (560, 600))],
+)
+def test_opens_as_large_as_the_day_needs_and_the_screen_allows(
+    screen: tuple[int, int], size: tuple[int, int]
+):
+    assert window.size_on(*screen) == size

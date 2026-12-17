@@ -4,11 +4,13 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import cast
 
 import webview
 from webview import Window
 from webview.errors import WebViewException
 from webview.guilib import initialize
+from webview.screen import Screen
 
 ICON = Path(__file__).with_name("wink.ico")
 
@@ -16,6 +18,9 @@ ICON = Path(__file__).with_name("wink.ico")
 # local page. With this it can only find this computer.
 ONLY_THIS_COMPUTER = '--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"'
 
+SMALLEST = (400, 600)
+ENOUGH = (1440, 960)  # the summary of the day fits without scrolling
+AROUND = (80, 120)  # the taskbar, and some of what is behind
 
 _open: Window | None = None
 _minimized = False
@@ -35,6 +40,14 @@ def can_open() -> bool:
     return getattr(engine, "renderer", None) != "mshtml"
 
 
+def size_on(width: int, height: int) -> tuple[int, int]:
+    """How large to open on a screen of this size."""
+    return (
+        max(SMALLEST[0], min(ENOUGH[0], width - AROUND[0])),
+        max(SMALLEST[1], min(ENOUGH[1], height - AROUND[1])),
+    )
+
+
 def show(address: str) -> None:
     """Open the window and wait until the reader closes it."""
     global _open
@@ -46,12 +59,14 @@ def show(address: str) -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Wink")
 
     webview.settings["ALLOW_FILE_URLS"] = False
+    screens = cast("list[Screen]", webview.screens)
+    width, height = size_on(*_size_of(screens[0])) if screens else ENOUGH
     window = webview.create_window(  # pyright: ignore[reportUnknownMemberType]
         "Wink",
         address,
-        width=1280,
-        height=800,
-        min_size=(400, 600),
+        width=width,
+        height=height,
+        min_size=SMALLEST,
         hidden=True,  # until there is something to see
         text_select=True,
         zoomable=True,
@@ -71,6 +86,10 @@ def bring_forward() -> None:
         if _minimized:
             _open.restore()
         _open.show()
+
+
+def _size_of(screen: Screen) -> tuple[int, int]:
+    return int(screen.width), int(screen.height)
 
 
 def _remember(minimized: bool) -> None:
