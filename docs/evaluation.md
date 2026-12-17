@@ -1,11 +1,11 @@
 # How good is Wink?
 
-Two numbers, measured on real news. Anyone can repeat them with `pnpm evaluate`.
+Three things, measured on real news. Anyone can repeat them with `pnpm evaluate`.
 
 | 2026-12-17 | gemma4:e4b | gemma4:e2b |
 |---|---|---|
 | What mattered that is in the summary, on two days | 88% and 83% | 79% and 83% |
-| Sentences that are in their sources | 97.5 to 98.0% | 96.9 to 97.2% |
+| Sentences that are in their sources | 97.3%, from 95.8 to 98.0% in 8 runs | 97%, in 2 runs |
 
 ## Does it choose well?
 
@@ -53,10 +53,30 @@ The small model misses the mistakes it makes: of 30 real ones it saw 6, and gemm
 So only gemma4:e4b does it. Whatever it doubts is told again, and left out if it stays
 wrong.
 
+## Does it learn?
+
+Made-up readers see the first page of 15 December, say yes to what they like and no to the
+rest, and the 16th is put in order for them.
+
+| Who likes | What they like on the first page, before and after | What mattered to everyone |
+|---|---|---|
+| Security | 1 to 2 of 8 | 83% |
+| Computers | 1 to 4 of 8 | 65% |
+| Artificial intelligence | 5 to 7 of 8 | 70% |
+| Phones and watches | 0 to 1 of 8 | 87% |
+
+One morning of answers already shows, and the biggest news stays. Nobody real has used it
+for weeks yet, which is the test that counts.
+
+The subject of a topic, which a model tells, was right in 43 of 45 topics with gemma4:e4b and
+39 of 45 with gemma4:e2b. A second subject was right half of the time, so it is not asked.
+
 ## What was tried and left out
 
-- **Asking for amounts in digits.** "One point nine one billion euros" reads badly, but with
-  that line in the instructions gemma4:e4b fell to 95.4% and gemma4:e2b to 96.2%.
+- **Asking for amounts in digits.** "One point nine one billion euros" reads badly, but it
+  came up once or twice in 300 sentences with that line and without it. In five runs the
+  score went from 95.4 to 98.0%, so the line changed nothing that can be seen. The first run
+  alone looked like a loss, and was reported as one.
 - **Asking a model whether two topics are the same news.** It joined chips for China with a
   phone from Xiaomi. Comparing the texts once they are all in English found the repeated
   ones and nothing else. In the summary, two texts of the same news share 28% or more, and
@@ -71,8 +91,9 @@ wrong.
 
 ## What to keep in mind
 
-- The models never write the same twice. The ranges are of two or three runs of some 300
-  sentences, so a difference under one point means nothing.
+- The models never write the same twice. One run of some 300 sentences can be more than two
+  points away from the next, so a change to the texts needs at least four runs of each side.
+  The comparison before and after Wink read its own text again had two.
 - The days were marked by an AI, with the same idea of what matters that the rule has.
   People would mark other events, and their marks are worth more.
 - Two days are few, and the two are next to each other.
