@@ -317,6 +317,7 @@ def invented(told: str, material: str, ordinary: frozenset[str] = frozenset()) -
     known = _plain(in_english(material))
     told = told.replace("*", "")
     numbers = {way for n in NUMBER.findall(material) for way in _ways_to_read(n)}
+    numbers |= {_digits(re.sub(r"\D", "", n)) for n in SPACED.findall(material)}
     numbers |= _counted_in_myriads(material)
     strange = [n for n in NUMBER.findall(told) if _digits(n) not in numbers]
     for name in NAME.findall(told):
@@ -341,7 +342,7 @@ AMOUNTS = frozenset(
 # Capitalized by English itself, not names someone could make up.
 USUAL = frozenset(
     """a an and at by for from he his her i if in it its of on or she that the their these they
-    this to when while with english us u.s uk eu ai january february march april may
+    this to when while with english gdpr us u.s uk eu ai january february march april may
     june july august september october november december monday tuesday wednesday
     thursday friday saturday sunday internet""".split()
 )
@@ -401,6 +402,7 @@ def _ways_to_read(number: str) -> set[str]:
     return {_digits(number), _digits(number.translate(str.maketrans(",.", ".,")))}
 
 
+SPACED = re.compile(r"\b\d{1,3}(?:[\s'’]\d{3})+\b")  # 18 000 in France, 18'000 in Switzerland
 MYRIADS = {"万": 10**4, "萬": 10**4, "만": 10**4, "億": 10**8, "亿": 10**8, "억": 10**8}
 IN_MYRIADS = re.compile(rf"(\d[\d,.]*)\s?([{''.join(MYRIADS)}])(?:(\d[\d,]*))?")
 

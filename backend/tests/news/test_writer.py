@@ -167,6 +167,9 @@ def test_numbers_and_countries_survive_translation():
 
     assert invented("It pays Germany 8.5 million for 1,200 schools.", material) == []
     assert invented("It pays Germany 85 thousand.", material) == ["85"]
+    french = "Entre 18 000 et 20\u202f000 entreprises, et 5 de plus."
+    assert invented("Between 18,000 and 20,000 companies.", french) == []
+    assert invented("About 19,000 companies.", french) == ["19,000"]
 
 
 @pytest.mark.parametrize(
