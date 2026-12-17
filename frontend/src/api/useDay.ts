@@ -5,6 +5,7 @@ import type { components, paths } from "./schema.ts";
 export type Day = components["schemas"]["Day"];
 export type Topic = components["schemas"]["TopicOfTheDay"];
 
+const WHILE_WAKING_MS = 150;
 const WHILE_BUSY_MS = 700;
 const WHILE_BACK_MS = 30_000;
 const RETRY_MS = 5000;
@@ -36,7 +37,8 @@ export function useDay(): Newsroom {
       setAsleep(!data);
       if (data) setDay(data);
       const busy = data && (data.wink === "out" || data.told < data.to_tell);
-      const wait = busy ? WHILE_BUSY_MS : WHILE_BACK_MS;
+      const awake = busy ? WHILE_BUSY_MS : WHILE_BACK_MS;
+      const wait = data?.wink === "waking" ? WHILE_WAKING_MS : awake;
       next = setTimeout(ask, data ? wait : RETRY_MS);
     }
     askNow.current = ask;

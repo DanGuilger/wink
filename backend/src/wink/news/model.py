@@ -1,18 +1,16 @@
 """The local model, through the interface every local runtime speaks (decision 0002)."""
 
 import json
-import time
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
 import httpx2
 
 ADDRESS = "http://127.0.0.1:11434/v1"  # Ollama
-# The ones tried in docs/experiments/2026-12-small-models.md, best first. The large one
-# is used only by whoever already has it, on a computer where it is quick.
-LARGE = ("gemma4:12b",)
-SMALL = ("gemma4:e2b", "qwen3.5:4b", "qwen3.5:2b")
-QUICK = 20.0  # tokens per second
+# The ones chosen in docs/experiments/2026-12-small-models.md, best first. The first one
+# asks for a graphics card, and the second is also the lighter one.
+KNOWN = ("gemma4:e4b", "gemma4:e2b")
 PATIENCE = httpx2.Timeout(300, connect=3)
 
 
@@ -52,30 +50,19 @@ class Model:
         except (httpx2.HTTPError, KeyError, IndexError, ValueError) as error:
             raise NoAnswer(str(error)) from error
 
-    async def pace(self) -> float:
-        """How many tokens it writes per second here, once it is in memory."""
-        body = {
-            "model": self.name,
-            "messages": [{"role": "user", "content": "Count from 1 to 40, in digits."}],
-            "max_tokens": 60,
-            "reasoning_effort": "none",
-        }
-        try:
-            async with httpx2.AsyncClient(timeout=PATIENCE, transport=self.transport) as web:
-                where = f"{self.address}/chat/completions"
-                (await web.post(where, json=body)).raise_for_status()  # loads the model
-                started = time.monotonic()
-                answer = await web.post(where, json=body)
-                spent = time.monotonic() - started
-            return answer.json()["usage"]["completion_tokens"] / max(spent, 1e-3)
-        except (httpx2.HTTPError, KeyError, ValueError):
-            return 0.0
+    async def wake(self) -> None:
+        """Bring it to memory ahead of time, while there is something else to do."""
+        with suppress(NoAnswer):
+            await self.fill("Answer in JSON.", "Say yes.", WAKING, longest=10)
+
+
+WAKING = {"type": "object", "properties": {"yes": {"type": "boolean"}}, "required": ["yes"]}
 
 
 async def find(
     address: str = ADDRESS, transport: httpx2.AsyncBaseTransport | None = None
 ) -> list[Model]:
-    """The models this computer already has and runs well, best first."""
+    """The models this computer already has, best first."""
     try:
         async with httpx2.AsyncClient(timeout=PATIENCE, transport=transport) as web:
             answer = await web.get(f"{address}/models")
@@ -83,7 +70,4 @@ async def find(
             here = {entry["id"] for entry in answer.json()["data"]}
     except (httpx2.HTTPError, KeyError, ValueError):
         return []
-    large = [Model(name, address, transport) for name in LARGE if name in here]
-    small = [Model(name, address, transport) for name in SMALL if name in here]
-    # The small ones are the last resort, so nobody needs to ask how quick they are.
-    return [found for found in large if await found.pace() >= QUICK] + small[:1]
+    return [Model(name, address, transport) for name in KNOWN if name in here]

@@ -9,6 +9,7 @@ const topic = (id: string, sources = 1, changes: Partial<Topic> = {}): Topic => 
   glance: `What happened with ${id}.`,
   text: [`Why ${id} happened.`, `What comes after ${id}.`],
   language: "en",
+  pending: false,
   sources,
   latest: new Date().toISOString(),
   interested: null,
@@ -119,7 +120,40 @@ test("topics already told need no excuse while the day as a whole is missing", a
 test("says how far the writing is", async () => {
   await open({ ...back(topic("a")), wink: "out", to_tell: 8, told: 3 });
 
-  expect(screen.getByRole("status")).toHaveTextContent("3 of 8 topics");
+  expect(screen.getByRole("status")).toHaveTextContent("in my own words");
+});
+
+test("the words that carry the news stand out", async () => {
+  await open({
+    ...back(topic("a")),
+    summary: ["Lumen said **seven years of updates** today."],
+  });
+
+  expect(screen.getByText("seven years of updates").tagName).toBe("B");
+  expect(screen.getByRole("region", { name: "Technology today" })).not.toHaveTextContent("*");
+});
+
+test("each page appears when it is written", async () => {
+  const unwritten = { pending: true };
+  await open({ ...back(topic("a"), topic("b", 1, unwritten), topic("c", 1, unwritten)) });
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getByText(/writing 2 more pages/)).toBeVisible();
+
+  answer = back(topic("a"), topic("b"), topic("c"));
+  await pass(30_000);
+
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+  expect(screen.queryByText(/more pages/)).toBeNull();
+});
+
+test("says nothing until it knows what it has", async () => {
+  await open({ ...back(), wink: "waking" });
+  expect(screen.queryByRole("status")).toBeNull();
+
+  answer = back(topic("a"));
+  await pass(200);
+
+  expect(screen.getByRole("article")).toBeVisible();
 });
 
 test("says so when no site answered", async () => {

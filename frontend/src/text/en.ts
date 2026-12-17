@@ -6,9 +6,8 @@ export const en = {
   "day.out.title": "Out looking for news.",
   "day.out": "{visited} of {sites} sites so far.",
   "day.telling.title": "Back with a lot to tell.",
-  "day.telling": "Putting it in my own words: {told} of {topics} topics.",
+  "day.telling": "Putting the day in my own words.",
   "day.again": "Looking for what is new: {visited} of {sites} sites.",
-  "day.again.telling": "Putting it in my own words: {told} of {topics} topics.",
   "day.stillTelling":
     "For now, in the words of the sites. Mine are on the way: {told} of {topics} topics.",
   "day.noModel":
@@ -19,6 +18,9 @@ export const en = {
   "day.lost": "None of the {sites} sites answered. Is this computer online?",
   "day.sendOut": "Look again",
   "day.topics": "What happened",
+  "day.writing": "There is more.",
+  "day.writing.one": "I am writing one more page. It lands here when it is ready.",
+  "day.writing.next": "I am writing {count} more pages. Each one lands here when it is ready.",
   "day.end": "That is what mattered today.",
   "day.end.next": "You are up to date. I look again every half hour.",
   "day.smaller.show": "Show {count} smaller things",

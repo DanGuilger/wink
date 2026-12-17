@@ -190,7 +190,15 @@ class FakeModel(Model):
         self, system: str, request: str, form: dict[str, Any], longest: int
     ) -> dict[str, Any]:
         self.asked.append(request)
-        return dict.fromkeys(form["properties"], self.says)
+        return {
+            name: dict.fromkeys(field["properties"], self.says)
+            if field["type"] == "object"
+            else self.says
+            for name, field in form["properties"].items()
+        }
+
+    async def wake(self) -> None:
+        """Always awake."""
 
 
 @pytest.fixture
@@ -205,20 +213,26 @@ def writing_room(web: Web, tmp_path: Path):
     store.close()
 
 
-def test_comes_back_with_the_topics_told(writing_room: Newsroom):
-    asyncio.run(writing_room.fly())
+async def fly_and_write(room: Newsroom) -> None:
+    await room.fly()
+    await room.writing_is_done()
+
+
+def test_tells_every_topic(writing_room: Newsroom):
+    asyncio.run(fly_and_write(writing_room))
 
     today = writing_room.today()
+    assert not any(topic.pending for topic in today.topics)
     assert today.told == today.to_tell == len(today.topics)
     assert all(topic.text == [FakeModel.says] * 2 for topic in today.topics)
     assert all(topic.tellings for topic in today.topics)
 
 
 def test_tells_a_topic_only_once(writing_room: Newsroom):
-    asyncio.run(writing_room.fly())
+    asyncio.run(fly_and_write(writing_room))
     told = len(FakeModel.asked)
 
-    asyncio.run(writing_room.fly())
+    asyncio.run(fly_and_write(writing_room))
 
     assert writing_room.today().topics[0].text
     assert FakeModel.asked[told:] == []
@@ -237,7 +251,7 @@ def test_what_the_model_makes_up_is_not_shown(
 ):
     monkeypatch.setattr(FakeModel, "says", "Adobe paid 900 million for the Moonbase company.")
 
-    asyncio.run(writing_room.fly())
+    asyncio.run(fly_and_write(writing_room))
 
     assert all(topic.text == [] for topic in writing_room.today().topics)
 
@@ -262,7 +276,72 @@ def test_a_model_that_gets_stuck_gives_way_to_a_lighter_one(
     store = Store(tmp_path / "wink.db")
     room = Newsroom(store, SOURCES[:2], ["en"], both)
 
-    asyncio.run(room.fly())
+    asyncio.run(fly_and_write(room))
 
     assert room.today().topics[0].text
+    store.close()
+
+
+def test_comes_back_with_the_day_before_every_page_is_told(
+    web: Web, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    titles = ("Adobe adds a switch", "Samsung folds a tablet", "Netflix raises prices")
+    web.pages["one.example"] = httpx2.Response(200, text=feed(*titles))
+    web.pages["two.example"] = httpx2.Response(404)
+    monkeypatch.setattr(FakeModel, "says", "It happened.")
+
+    class SlowWithPages(FakeModel):
+        async def fill(self, *request: Any, **options: Any) -> dict[str, Any]:
+            if "story_1" not in request[2]["properties"]:
+                await may_write.wait()
+            return await super().fill(*request, **options)
+
+    async def a_model() -> list[Model]:
+        return [SlowWithPages("fake")]
+
+    async def both() -> None:
+        await room.fly()
+        today = room.today()
+        assert len(today.summary) == 2
+        assert today.summary[1] == "**It happened.** It happened."
+        assert [topic.pending for topic in today.topics] == [True] * 3
+        may_write.set()
+        await room.writing_is_done()
+        assert [topic.pending for topic in room.today().topics] == [False] * 3
+
+    store = Store(tmp_path / "wink.db")
+    room = Newsroom(store, SOURCES[:2], ["en"], a_model)
+    may_write = asyncio.Event()
+    asyncio.run(both())
+    store.close()
+
+
+def test_is_waking_until_it_knows_what_it_has(room: Newsroom):
+    assert room.today().wink == "waking"
+    asyncio.run(room.fly())
+    assert room.today().wink == "back"
+
+
+def test_tells_the_day_again_when_other_topics_matter(
+    web: Web, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    titles = ("Adobe adds a switch", "Samsung folds a tablet", "Netflix raises prices")
+    web.pages["one.example"] = httpx2.Response(200, text=feed(*titles))
+    web.pages["two.example"] = httpx2.Response(404)
+    monkeypatch.setattr(FakeModel, "says", "It happened.")
+    FakeModel.asked.clear()
+
+    async def a_model() -> list[Model]:
+        return [FakeModel("fake")]
+
+    store = Store(tmp_path / "wink.db")
+    room = Newsroom(store, SOURCES[:2], ["en"], a_model)
+    asyncio.run(fly_and_write(room))
+    told = len(FakeModel.asked)
+    asyncio.run(fly_and_write(room))
+    assert len(FakeModel.asked) == told  # nothing changed
+
+    room.say(room.today().topics[0].id, interested=False)
+    asyncio.run(fly_and_write(room))
+    assert len(FakeModel.asked) == told + 1
     store.close()

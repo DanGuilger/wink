@@ -65,6 +65,16 @@ test("lets a topic go, and brings it back", async ({ page }) => {
   await expect(topic(page, /cranes/)).toBeVisible();
 });
 
+test("stays at the top when the window gives the page its focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page);
+
+  await page.keyboard.press("Tab"); // what Windows does as the window opens
+
+  await expect(page.getByRole("main")).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test.describe("the live pigeon", () => {
   // A small window, because test machines draw without a graphics card.
   test.use({ viewport: { width: 480, height: 600 } });

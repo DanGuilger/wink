@@ -66,7 +66,7 @@ const STORIES: Record<string, [title: string, summary: string][]> = {
 };
 
 /** A made-up model, which answers at once and only repeats what it was given. */
-function tell(request: string): Record<string, string> {
+function tell(request: string): Record<string, string | Record<string, string>> {
   if (request.includes("SOURCE 1")) {
     const told = request
       .split("\n\nTell this story")[0]
@@ -81,12 +81,19 @@ function tell(request: string): Record<string, string> {
       ahead: facts.split(" ").slice(0, 34).join(" "),
     };
   }
-  const topics = [...request.matchAll(/^\d+\. (.*)$/gm)].map((found) => found[1] ?? "");
-  const sentence = (text: string) => text.split(". ").slice(0, 2).join(". ");
-  return {
-    first: topics.slice(0, 2).map(sentence).join(" "),
-    second: topics.slice(2, 5).map(sentence).join(" "),
-  };
+  // The day: the title and the first words of each story.
+  const stories =
+    request
+      .split("\n\nThese are")[0]
+      ?.split(/STORY \d+\n/)
+      .slice(1) ?? [];
+  return Object.fromEntries(
+    stories.map((story, i) => {
+      const told = (story.split("\n")[0] ?? "").replace(/^[^:]*: /, "");
+      const [title = "", ...rest] = told.split(". ");
+      return [`story_${i + 1}`, { news: title, more: rest.slice(0, 2).join(". ") }];
+    }),
+  );
 }
 
 createServer(async (request, response) => {
@@ -104,7 +111,9 @@ createServer(async (request, response) => {
   const stories = STORIES[path];
   if (!stories) return void response.writeHead(503).end();
   const items = stories.map(([title, summary], i) => {
-    const when = new Date(Date.now() - (i + 1) * HOUR).toUTCString();
+    // No two at the same time, or their order would change from one run to the next.
+    const minutes = Object.keys(STORIES).indexOf(path) * 5;
+    const when = new Date(Date.now() - (i + 1) * HOUR - minutes * 60_000).toUTCString();
     const link = `http://127.0.0.1:4618/${path}/${i}`;
     return `<item><title>${title}</title><link>${link}</link><description>${summary}</description><pubDate>${when}</pubDate></item>`;
   });

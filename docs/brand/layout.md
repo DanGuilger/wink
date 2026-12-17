@@ -50,6 +50,12 @@ The breaking point comes from the shape of the window, not from a list of device
 - News is running text, never a list of fragments. A page says what happened in one
   paragraph of 45 to 60 words that stands on its own: about fifteen seconds. Unfolded,
   the same text goes on, and the sources come at the end.
-- The day opens with its summary, to be read in under a minute.
+- The day opens with its summary: the eight biggest topics in four paragraphs, 250 to 300
+  words. The news of each one is a short sentence in bold, so fifteen seconds of looking
+  are enough to know what happened, and the rest is read in a minute and a half.
+- In a wide window the pigeon is whole on the first screen, however long the summary is. A
+  page taller than the window hangs over the edge of the roof.
+- Pages still being written are added at the end, in order, so nothing already there
+  moves.
 - Nothing moves to make room for something that arrives late: its place is kept
   from the start.
