@@ -8,7 +8,9 @@ import re
 
 GLANCE_WORDS = 40
 ENOUGH_WORDS = 14  # a shorter first sentence rarely says what happened
-END = re.compile(r"(?<=[.!?…])[\"”’)]?\s+(?=[\"“‘(]?[^\W\d_]*[A-ZÀ-Ý0-9])")
+END = re.compile(
+    r"(?<=[.!?…])(?<!U\.S\.)(?<!U\.K\.)[\"”’)]?\s+(?=[\"“‘(]?[^\W\d_]*[A-ZÀ-Ý0-9])"
+)
 LEFTOVERS = re.compile(
     r"""
     \s*( \[(…|\.\.\.|&hellip;)\] | (Continue|Keep)\ reading.*$ | Read\ (more|the\ full).*$

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from typing import Any
 
 import httpx2
@@ -21,11 +22,17 @@ SOURCES = [
 ]
 
 
-def answering(*answers: dict[str, Any]) -> Model:
+def answering(*answers: dict[str, Any], doubting: str = "nothing at all") -> Model:
+    """A model that gives these answers, and then doubts of the sentences with these words."""
     queue = list(answers)
 
-    def answer(_: httpx2.Request) -> httpx2.Response:
-        said = json.dumps(queue.pop(0) if len(queue) > 1 else queue[0])
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        asked = json.loads(request.content)["messages"][1]["content"]
+        if "say whether it is supported" in asked:
+            sentences = re.findall(r"^SENTENCE (\d+): (.*)", asked, re.M)
+            said = json.dumps({f"sentence_{i}": doubting not in s for i, s in sentences})
+        else:
+            said = json.dumps(queue.pop(0) if len(queue) > 1 else queue[0])
         return httpx2.Response(200, json={"choices": [{"message": {"content": said}}]})
 
     return Model("fake", transport=httpx2.MockTransport(answer))
@@ -78,6 +85,39 @@ def test_asks_again_when_something_was_made_up():
 def test_gives_up_on_a_model_that_keeps_making_things_up():
     with pytest.raises(NoAnswer):
         asyncio.run(tell_topic(answering(telling(ahead="Marcus Webb left.")), SOURCES))
+
+
+def test_a_sentence_the_sources_do_not_support_is_told_again():
+    swapped = telling(context="Phones lead Ana Reyes. Ana Reyes leads Lumen.")
+    model = answering(swapped, telling(), doubting="Phones lead")
+
+    writing = asyncio.run(tell_topic(model, SOURCES))
+
+    assert writing.text[1] == "Ana Reyes leads Lumen."
+
+
+def test_a_sentence_that_stays_wrong_is_taken_out():
+    swapped = telling(context="Phones lead Ana Reyes. Ana Reyes leads Lumen.")
+
+    writing = asyncio.run(tell_topic(answering(swapped, doubting="Phones lead"), SOURCES))
+
+    assert "Phones lead" not in " ".join(writing.text)
+    assert writing.text[1] == "Ana Reyes leads Lumen."
+
+
+def test_a_wrong_title_is_never_shown():
+    with pytest.raises(NoAnswer):
+        asyncio.run(tell_topic(answering(telling(), doubting="promises updates"), SOURCES))
+
+
+def test_the_summary_leaves_out_what_is_not_supported():
+    said = day_of("Lumen changed.", "Tessel showed one.", "Lumen again.", "Tessel again.")
+    said["story_1"]["more"] = "Phones pay Lumen. It costs more."
+
+    told = " ".join(asyncio.run(tell_day(answering(said, doubting="Phones pay"), TOPICS)))
+
+    assert "Phones pay" not in told
+    assert told.startswith("**Lumen changed.** It costs more.")
 
 
 def test_reference_marks_do_not_reach_the_page():

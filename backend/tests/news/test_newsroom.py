@@ -348,7 +348,7 @@ def test_tells_the_day_again_when_other_topics_matter(
 
     room.say(room.today().topics[0].id, interested=False)
     asyncio.run(fly_and_write(room))
-    assert len(FakeModel.asked) == told + 1
+    assert len(FakeModel.asked) == told + 2  # the day, and a second look at it
     store.close()
 
 
