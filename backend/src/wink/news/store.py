@@ -17,7 +17,7 @@ KEEP = timedelta(days=7)
 SILENT_AFTER = 3  # failures in a row, or it could be one bad moment after days closed
 # Of the tables and of the way Wink tells the day. Whatever an older one left is fetched and
 # told again, except for what the reader said.
-VERSION = 4
+VERSION = 5
 TABLES = """
 CREATE TABLE IF NOT EXISTS story (
     link TEXT PRIMARY KEY, source TEXT NOT NULL, language TEXT NOT NULL,
@@ -31,7 +31,6 @@ CREATE TABLE IF NOT EXISTS source (
 CREATE TABLE IF NOT EXISTS writing (
     topic TEXT PRIMARY KEY, sites INTEGER NOT NULL, written TEXT NOT NULL, text TEXT NOT NULL
 );
-DROP TABLE IF EXISTS kind;
 CREATE TABLE IF NOT EXISTS sorting (
     topic TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL, written TEXT NOT NULL
 );
@@ -58,7 +57,7 @@ class Store:
         self._base = sqlite3.connect(path, check_same_thread=False)
         ((version,),) = self._base.execute("PRAGMA user_version")
         if version != VERSION:
-            for table in ("story", "source", "writing"):
+            for table in ("story", "source", "writing", "kind", "sorting", "repeat"):
                 self._base.execute(f"DROP TABLE IF EXISTS {table}")
         self._base.executescript(f"{TABLES}; PRAGMA user_version = {VERSION}")
 
