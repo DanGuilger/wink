@@ -14,9 +14,10 @@ from datetime import datetime
 from pathlib import Path
 
 from wink.news import day
+from wink.news.day import FIRST_PAGE
 from wink.news.kinds import sort
 from wink.news.model import Model
-from wink.news.newsroom import FIRST_PAGE, SORTED, technology
+from wink.news.newsroom import SORTED, technology
 from wink.news.reader import Reader
 from wink.news.story import Story
 from wink.news.topics import Topic
@@ -88,14 +89,18 @@ async def choose(
     sites, so they are not in the repository, and without them Wink only has the titles.
     """
     here = {site.id: site for site in technology()}
-    full = [_with_text(story, texts or {}) for story in golden.stories]
-    topics = day.biggest(day.gather(full, here, golden.now), here, WORLD, golden.now)
+    stories = with_texts(golden, texts or {})
+    topics = day.biggest(day.gather(stories, here, golden.now), here, WORLD, golden.now)
     if model:
         told_most = topics[:SORTED]
-        kinds = zip(told_most, await sort(model, told_most), strict=True)
-        known = {day.topic_id(topic): kind for topic, kind in kinds if kind}
+        found = zip(told_most, await sort(model, told_most), strict=True)
+        known = {day.topic_id(topic): one for topic, one in found if one}
         topics = day.biggest(topics, here, WORLD, golden.now, known)
     return topics[:LOOK_AT]
+
+
+def with_texts(golden: GoldenDay, texts: dict[str, tuple[str, str]]) -> list[Story]:
+    return [_with_text(story, texts) for story in golden.stories]
 
 
 def _with_text(story: Story, texts: dict[str, tuple[str, str]]) -> Story:

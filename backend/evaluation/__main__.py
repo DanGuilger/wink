@@ -1,4 +1,4 @@
-"""Gives Wink its two scores. Run with `pnpm evaluate`.
+"""Gives Wink its scores. Run with `pnpm evaluate`.
 
 Needs Ollama with the model that writes. The score of the texts also needs the judge.
 """
@@ -11,7 +11,9 @@ from pathlib import Path
 
 from evaluation.choice import Choice, choose, golden_days, score
 from evaluation.faithfulness import assignments, judge, tell
+from evaluation.taste import learn
 from wink.news import model
+from wink.news.day import FIRST_PAGE
 from wink.news.kinds import KINDS
 from wink.news.model import Model
 
@@ -25,16 +27,20 @@ async def main(arguments: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="pnpm evaluate", description=__doc__)
     parser.add_argument("--model", help="the model that writes: by default, the best one here")
     parser.add_argument("--judge", default=JUDGE, help="the model that checks the sentences")
-    parser.add_argument("--only", choices=("choice", "texts"), help="one of the two scores")
+    parser.add_argument(
+        "--only", choices=("choice", "taste", "texts"), help="one of the scores"
+    )
     args = parser.parse_args(arguments)
     texts: dict[str, dict[str, str]] = {}
     if TEXTS.is_file():
         texts = json.loads(TEXTS.read_text(encoding="utf-8"))
     here = await model.find()
     writer = Model(args.model) if args.model else here[0] if here else None
-    if args.only != "texts":
+    if args.only in (None, "choice"):
         await _choice(writer, texts)
-    if args.only != "choice":
+    if args.only in (None, "taste") and writer:
+        await _taste(writer, texts)
+    if args.only in (None, "texts"):
         if writer is None:
             print("\nThe score of the texts needs Ollama and a model that writes.")
         else:
@@ -43,7 +49,7 @@ async def main(arguments: Sequence[str] | None = None) -> None:
 
 async def _choice(writer: Model | None, texts: dict[str, dict[str, str]]) -> None:
     print("\nChoice: is what mattered in the summary of the day?")
-    known = {link: (t["summary"], t["body"]) for link, t in texts.items() if "body" in t}
+    known = _known(texts)
     print("From titles and texts." if known else "From titles only, so a little lower.")
     for sorter in (None, writer) if writer else (None,):
         how = f"sorted by {len(KINDS)} kinds with {sorter.name}" if sorter else "by sites alone"
@@ -52,6 +58,19 @@ async def _choice(writer: Model | None, texts: dict[str, dict[str, str]]) -> Non
             print(
                 f"  {golden.name}  {_tell(score(golden, await choose(golden, known, sorter)))}"
             )
+
+
+def _known(texts: dict[str, dict[str, str]]) -> dict[str, tuple[str, str]]:
+    return {link: (t["summary"], t["body"]) for link, t in texts.items() if "body" in t}
+
+
+async def _taste(writer: Model, texts: dict[str, dict[str, str]]) -> None:
+    print("\nTaste: do the answers of one day change the next?")
+    for one in await learn(golden_days(), _known(texts), writer):
+        print(
+            f"  likes {one.reader:<24} {one.before} to {one.after} of {FIRST_PAGE} on the first"
+            f" page, and {one.covered:.0%} of what mattered to everyone"
+        )
 
 
 def _tell(choice: Choice) -> str:
