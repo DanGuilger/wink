@@ -114,6 +114,8 @@ export interface components {
             updated: string | null;
             /** Online */
             online: boolean;
+            /** Silent */
+            silent: string[];
             /** Summary */
             summary: string[];
             /** Topics */

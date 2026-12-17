@@ -45,6 +45,7 @@ export function DayScreen() {
   const pages = smaller ? [...today, ...topics.slice(TODAY)] : today;
   const unwritten = Math.min(TODAY, topics.length) - today.length;
   const said = onTheSky(day, shown);
+  const silent = day?.silent ?? [];
 
   return (
     // Windows focuses the first thing that takes it when the window opens, and the page
@@ -113,6 +114,13 @@ export function DayScreen() {
                     })
                   : text("day.end.next")}
               </p>
+              {silent.length > 0 && (
+                <p className="day-silent">
+                  {text(silent.length === 1 ? "day.silent.one" : "day.silent", {
+                    names: silent.join(", "),
+                  })}
+                </p>
+              )}
               {topics.length > TODAY && (
                 <button
                   type="button"

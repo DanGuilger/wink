@@ -24,6 +24,8 @@ export const en = {
   "day.writing.next": "I am writing {count} more pages. Each one lands here when it is ready.",
   "day.end": "That is what mattered today.",
   "day.end.next": "You are up to date. I look again every half hour.",
+  "day.silent.one": "{names} has not answered for days. I keep trying.",
+  "day.silent": "These sites have not answered for days: {names}. I keep trying.",
   "day.smaller.show": "Show {count} smaller things",
   "day.smaller.hide": "Hide the smaller things",
 

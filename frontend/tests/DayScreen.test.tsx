@@ -35,6 +35,7 @@ const back = (...topics: Topic[]): Day => ({
   read: 1341,
   updated: new Date().toISOString(),
   online: true,
+  silent: [],
   summary: ["The first half of the day.", "And the second."],
   topics,
 });
@@ -160,6 +161,16 @@ test("a page in another language joins when it is told, or is not waited for", a
 
   expect(screen.getAllByRole("article")).toHaveLength(3);
   expect(screen.queryByText(/writing/)).toBeNull();
+});
+
+test("says which sites stopped answering", async () => {
+  await open({ ...back(topic("a")), silent: ["The Wire"] });
+  expect(screen.getByText("The Wire has not answered for days. I keep trying.")).toBeVisible();
+
+  answer = { ...back(topic("a")), silent: ["The Wire", "The Post"] };
+  await pass(30_000);
+
+  expect(screen.getByText(/have not answered for days: The Wire, The Post/)).toBeVisible();
 });
 
 test("says nothing until it knows what it has", async () => {

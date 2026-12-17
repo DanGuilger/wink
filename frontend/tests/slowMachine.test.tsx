@@ -23,6 +23,7 @@ const day = (title: string): Day => ({
   read: 1,
   updated: new Date().toISOString(),
   online: true,
+  silent: [],
   summary: [],
   topics: [
     {
