@@ -4,7 +4,7 @@
 
 import type { Posture } from "./posture.ts";
 
-/** yes: a nod and a wink. no: a shake. listen: the head to one side. ruffle: waking up. */
+/** yes: a nod and a wink. no: a shake. listen: the head to one side. ruffle: a shake of the wings. */
 export type Gesture = "yes" | "no" | "listen" | "ruffle";
 
 const SECONDS: Record<Gesture, number> = { yes: 1, no: 0.95, listen: 1.6, ruffle: 0.8 };

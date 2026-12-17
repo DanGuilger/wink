@@ -1,6 +1,7 @@
 # Can a small model tell the day on a modest computer?
 
-2026-12-16 · Answer: yes, with `gemma4:e2b`.
+2026-12-16 · Answer: yes, with `gemma4:e2b`, and better with
+`gemma4:e4b` where there is a graphics card.
 
 This was a quick try to decide whether [decision 0007](../decisions/0007-what-happened-not-links.md)
 was possible. The real evaluation, with more stories and a score anyone can
@@ -55,12 +56,34 @@ The same day, with the whole pages Wink shows now, on the RTX 4070:
 | gemma4:e2b | Not always: flaws found *with* a tool became flaws *in* the tool | 0.8 s |
 | gemma4:e2b, reading its own text again | No better, and it copied sentences from the sites | 2.5 s |
 | qwen3.5:4b | Yes, with awkward titles | 2.5 s |
-| **gemma4:12b** | **Yes, in the five stories compared** | 3.3 s |
+| **gemma4:e4b** | **Mostly, see below** | 1.5 to 2.5 s |
+| gemma4:12b | Yes, in the five stories compared | 3.3 s |
 
-So Wink uses gemma4:12b where someone already has it and it writes at least 20 tokens a
-second, and gemma4:e2b everywhere else. Numbers and names that are not in the sources
-are always refused, but only a better model, or the evaluation of block 2, catches a
-swapped role.
+gemma4:12b fills a 12 GB card: it takes 15 to 35 seconds to load and slows down as soon as
+another program wants the card. So Wink uses gemma4:e4b (6.6 GB, loaded in 5 seconds)
+where someone already has it, and gemma4:e2b everywhere else.
+
+## The day as a whole
+
+The summary at the top tells the eight biggest topics in one answer, and that is where
+roles get swapped most. Over the same real day, with the story of flaws found *with* a
+tool as the test:
+
+| What the model was given | gemma4:e4b | gemma4:e2b |
+|---|---|---|
+| 110 words of each site | Swapped in almost every try | Swapped |
+| 170 words | Right in 3 of 4 | Swapped |
+| 170 words, and the news as the title retold with its exact meaning | Right in 5 of 5 | Swapped |
+
+Giving the rule as an example, or asking for the facts first, changed nothing. Asking
+for the words to highlight did not work either, because the models rewrite them instead of
+copying. So each story is asked for as a short sentence, which is highlighted, and the
+rest. That takes about 4 seconds and gives 250 to 300 words.
+
+Wink checks what can be checked. Numbers and names that are not in the sources are
+refused, and what the sites only report cannot be told as a fact. Whatever fails is asked
+for once more, on its own. A swapped role still passes: catching it is the work of blocks 2
+and 3.
 
 ## What still needs work
 

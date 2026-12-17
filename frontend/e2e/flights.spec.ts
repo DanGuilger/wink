@@ -43,7 +43,11 @@ function look(page: Page): Promise<Sight> {
               box.right < document.documentElement.clientWidth - 1 &&
               seen(width - 1, 0, 1, height),
             top: box.top > 1 && seen(0, 0, width, 1),
-            bottom: box.bottom < window.innerHeight - 1 && seen(0, height - 1, width, 1),
+            // On the rooftop its drawing ends where the roof does, with its shadow.
+            bottom:
+              canvas.dataset.perch !== "roof" &&
+              box.bottom < window.innerHeight - 1 &&
+              seen(0, height - 1, width, 1),
           };
           resolve({
             perch: canvas.dataset.perch,

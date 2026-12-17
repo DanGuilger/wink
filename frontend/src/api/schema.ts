@@ -97,7 +97,7 @@ export interface components {
              * Wink
              * @enum {string}
              */
-            wink: "out" | "back";
+            wink: "waking" | "out" | "back";
             /** Sites */
             sites: number;
             /** Visited */
@@ -163,6 +163,11 @@ export interface components {
             glance: string;
             /** Text */
             text: string[];
+            /**
+             * Pending
+             * @default false
+             */
+            pending: boolean;
             /** Language */
             language: string;
             /** Sources */

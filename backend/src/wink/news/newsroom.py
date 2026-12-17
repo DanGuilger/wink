@@ -25,22 +25,23 @@ EVERY = timedelta(minutes=30)
 WELCOME = timedelta(seconds=4)  # time to greet whoever opened Wink before going out
 INTERFACE_LANGUAGE = "en"
 
-FIRST_PAGE = 8  # topics to tell before coming back
-ALL_PAGES = 20  # and to tell afterwards, where the computer is quick
+FIRST_PAGE = 8  # topics in the summary of the day, each with its page
+ALL_PAGES = 20  # topics to tell in all, where the computer is quick
 QUICK = 8.0  # seconds to tell a topic
-WAIT_FOR_WRITING = 45.0  # seconds. After that, Wink comes back and goes on writing here
+WAIT_FOR_SUMMARY = 75.0  # seconds. After that, Wink comes back and goes on writing here
 READ_SITES = 3  # of each topic
-TOO_SLOW = 15.0  # seconds for a topic, when a lighter model could tell it
+TOO_SLOW = 20.0  # seconds for an answer, when a lighter model could give it
 GREW = 1.5  # how much a topic grows before it is told again
 WHOLE_DAY = "day"
 
+Told = tuple[str, str, str]  # site, title, text
 FindModels = Callable[[], Awaitable[list[Model]]]
 
 
 class Day(BaseModel):
     """What the first screen shows."""
 
-    wink: Literal["out", "back"]
+    wink: Literal["waking", "out", "back"]
     sites: int
     visited: int  # sites already seen in this flight
     to_tell: int  # topics to put in Wink's words
@@ -48,8 +49,15 @@ class Day(BaseModel):
     read: int  # stories of the last day
     updated: datetime | None
     online: bool  # whether any site answered in the last flight
-    summary: list[str]  # the day in a few paragraphs. Empty without a model
+    summary: list[str]  # the day in a few paragraphs, with **marks**. Empty without a model
     topics: list[day.TopicOfTheDay]
+
+
+class Summary(BaseModel):
+    """The day told as a whole, and the topics it was told from."""
+
+    topics: list[str] = []
+    text: list[str] = []
 
 
 def technology() -> list[Source]:
@@ -83,6 +91,7 @@ class Newsroom:
         self._find_models = find_models
         self._writing: asyncio.Task[None] | None = None
         self._tellers: list[Model] = []
+        self._awake = False
         self._out = False
         self._visited = 0
         self._to_tell = 0
@@ -90,13 +99,13 @@ class Newsroom:
         self._updated: datetime | None = None
         self._topics: list[day.TopicOfTheDay] = []
         self._stories: dict[str, Story] = {}
-        self._summary: list[str] = []
+        self._summary = Summary()
         self._read = 0
         self._online = True
 
     def today(self) -> Day:
         return Day(
-            wink="out" if self._out else "back",
+            wink="out" if self._out else "back" if self._awake else "waking",
             sites=len(self.sources),
             visited=self._visited,
             to_tell=self._to_tell,
@@ -104,7 +113,7 @@ class Newsroom:
             read=self._read,
             updated=self._updated,
             online=self._online,
-            summary=self._summary,
+            summary=self._summary.text,
             topics=self._topics,
         )
 
@@ -124,11 +133,14 @@ class Newsroom:
         """
         if self._out:
             return
-        self._out, self._visited, self._told, self._to_tell = True, 0, 0, 0
+        self._awake = self._out = True
+        self._visited, self._told, self._to_tell = 0, 0, 0
         answers = 0
         try:
             if self._writing:
                 self._writing.cancel()
+            # The model takes as long to wake up as the sites take to answer.
+            waking = asyncio.create_task(self._wake_a_teller())
             async for reading in read_all(self.sources, self._store.stamps()):
                 self._store.keep(reading)
                 self._visited += 1
@@ -136,14 +148,24 @@ class Newsroom:
             self._store.forget_old()
             await asyncio.to_thread(self.prepare)
             self._online = answers > 0
-            first_page = asyncio.Event()
-            self._writing = asyncio.create_task(self.write(first_page))
-            # On a slow computer even the first page is finished after Wink is back.
+            summary = asyncio.Event()
+            self._writing = asyncio.create_task(self._write(waking, summary))
+            # The pages come one by one after the summary. On a slow computer even the
+            # summary is finished after Wink is back.
             with suppress(TimeoutError):
-                await asyncio.wait_for(first_page.wait(), WAIT_FOR_WRITING)
+                await asyncio.wait_for(summary.wait(), WAIT_FOR_SUMMARY)
             self._updated = datetime.now(UTC)
         finally:
             self._out = False
+
+    async def _wake_a_teller(self) -> None:
+        self._tellers = await self._find_models()
+        if self._tellers:
+            await self._tellers[0].wake()
+
+    async def writing_is_done(self) -> None:
+        if self._writing:
+            await self._writing
 
     def prepare(self) -> None:
         """Work out the topics from what is already here, told as far as they were."""
@@ -156,47 +178,80 @@ class Newsroom:
                 _put(Writing.model_validate_json(known[topic.id][1]), topic)
         self._stories = {story.link: story for story in stories}
         self._topics = topics
-        self._summary = json.loads(known[WHOLE_DAY][1]) if WHOLE_DAY in known else []
+        self._summary = Summary()
+        if WHOLE_DAY in known:
+            self._summary = Summary.model_validate_json(known[WHOLE_DAY][1])
         self._read = sum(now - story.published < timedelta(days=1) for story in stories)
 
-    async def write(self, first_page: asyncio.Event) -> None:
-        """Tell the topics in Wink's words, the first page first."""
+    async def _write(self, waking: asyncio.Task[None], summary: asyncio.Event) -> None:
+        """Tell the day, then each topic, the biggest first."""
         wanted = [t for t in self._topics if t.interested is not False]
         first, later = wanted[:FIRST_PAGE], wanted[FIRST_PAGE:ALL_PAGES]
+        known = {topic: sites for topic, (sites, _) in self._store.writings().items()}
+
+        def is_new(topic: day.TopicOfTheDay) -> bool:
+            return not topic.text or topic.sources >= GREW * known.get(topic.id, 0)
+
         try:
-            self._tellers = await self._find_models()
+            await waking
             if not self._tellers:
                 return
-            pace = await self._tell(first)
-            if self._told or not self._summary:  # or it would change for no reason
-                await self._tell_day(first)
+            new = [topic for topic in first if is_new(topic)]
+            for topic in new:
+                topic.pending = not topic.text
+            self._to_tell = len(new)
+            words = await self._words_of(first)
+            if new or {topic.id for topic in first} != set(self._summary.topics):
+                await self._tell_day(words)  # otherwise it would change for no reason
+            summary.set()
+            pace = await self._tell(new, words)
+            later = [topic for topic in later if is_new(topic)]
+            if later and pace < QUICK:
+                await self._tell(later, await self._words_of(later))
         finally:
-            first_page.set()
-        if later and pace < QUICK:
-            await self._tell(later)
+            summary.set()
+            for topic in first:
+                topic.pending = False
 
-    async def _tell(self, topics: list[day.TopicOfTheDay]) -> float:
-        """Tell the ones that are new or grew. Returns the seconds each one took."""
-        known = {topic: sites for topic, (sites, _) in self._store.writings().items()}
-        new = [t for t in topics if t.sources >= GREW * known.get(t.id, 0) or not t.text]
-        self._to_tell, self._told = len(new), 0
-        read = {t.id: [self._stories[x.link] for x in t.tellings[:READ_SITES]] for t in new}
+    async def _words_of(self, topics: list[day.TopicOfTheDay]) -> dict[str, list[Told]]:
+        """What the first sites of each topic say: (site, title, text)."""
+        read = {t.id: [self._stories[x.link] for x in t.tellings[:READ_SITES]] for t in topics}
         words = await words_of([story for stories in read.values() for story in stories])
+        return {
+            topic: [(self._by_id[s.source].name, s.title, words[s.link]) for s in stories]
+            for topic, stories in read.items()
+        }
+
+    async def _tell(
+        self, topics: list[day.TopicOfTheDay], words: dict[str, list[Told]]
+    ) -> float:
+        """Returns the seconds each topic took."""
         started = time.monotonic()
-        for topic in new:
-            material = [
-                (self._by_id[story.source].name, story.title, words[story.link])
-                for story in read[topic.id]
-            ]
-            try:
-                writing = await self._by_the_best(partial(writer.tell_topic, sources=material))
-            except NoAnswer:
-                continue  # it stays in the words of the sites
-            finally:
-                self._told += 1
-            _put(writing, topic)
-            self._store.keep_writing(topic.id, topic.sources, writing.model_dump_json())
-        return (time.monotonic() - started) / max(1, len(new))
+        for topic in topics:
+            with suppress(NoAnswer):  # it stays in the words of the sites
+                writing = await self._by_the_best(
+                    partial(writer.tell_topic, sources=words[topic.id])
+                )
+                _put(writing, topic)
+                self._store.keep_writing(topic.id, topic.sources, writing.model_dump_json())
+            topic.pending = False
+            self._told = min(self._told + 1, self._to_tell)
+        return (time.monotonic() - started) / max(1, len(topics))
+
+    async def _tell_day(self, words: dict[str, list[Told]]) -> None:
+        if len(words) < 2:
+            return
+        try:
+            text = await self._by_the_best(
+                partial(writer.tell_day, topics=list(words.values()))
+            )
+        except NoAnswer:
+            self._summary = (
+                Summary()
+            )  # an old one would be wrong, and the topics still say it all
+            return
+        self._summary = Summary(topics=list(words), text=text)
+        self._store.keep_writing(WHOLE_DAY, len(words), self._summary.model_dump_json())
 
     async def _by_the_best[T](self, tell: Callable[[Model], Awaitable[T]]) -> T:
         """Tell it with the best model, unless the computer is too busy for it now."""
@@ -207,19 +262,10 @@ class Newsroom:
                 self._tellers = self._tellers[1:]
         return await tell(self._tellers[0])
 
-    async def _tell_day(self, topics: list[day.TopicOfTheDay]) -> None:
-        told = [Writing(title=t.title, text=[t.glance, *t.text]) for t in topics if t.text]
-        if len(told) < 2:
-            return
-        try:
-            self._summary = await self._by_the_best(partial(writer.tell_day, topics=told))
-        except NoAnswer:
-            return  # yesterday's would be wrong, and the topics still say it all
-        self._store.keep_writing(WHOLE_DAY, len(told), json.dumps(self._summary))
-
     async def work(self) -> None:
         """What was kept from before is ready at once; then out, again and again."""
         await asyncio.to_thread(self.prepare)
+        self._awake = bool(self._topics)  # or there is nothing to show before the first trip
         last = self._store.last_answer()
         if last and self._topics:
             self._updated = last

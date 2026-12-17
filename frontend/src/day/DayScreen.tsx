@@ -10,7 +10,8 @@ import { Rooftop } from "../scene/Rooftop.tsx";
 import { useSky } from "../scene/sky.ts";
 import { ago } from "../text/ago.ts";
 import { text } from "../text/text.ts";
-import { deliver, rearrange } from "./delivery.ts";
+import { deliver, type Point, rearrange } from "./delivery.ts";
+import { Marked } from "./Marked.tsx";
 import { TopicCard } from "./TopicCard.tsx";
 import "./day.css";
 
@@ -28,17 +29,28 @@ export function DayScreen() {
   const roof = useRef<HTMLDivElement>(null);
   const railing = useRef<HTMLElement>(null);
   const screen = useRef<HTMLElement>(null);
-  const { shown, home, startsHome, onMoment, leave } = useDelivery(day, still, screen, roof);
+  const { shown, home, startsHome, onMoment, leave } = useDelivery(
+    day,
+    still,
+    screen,
+    roof,
+    railing,
+  );
   const [smaller, setSmaller] = useState(false);
   const onCannotDraw = useCallback(() => setCannotDraw(true), []);
   useAttention();
 
   const topics = shown?.topics ?? [];
-  const pages = smaller ? topics : topics.slice(0, TODAY);
+  const today = topics.slice(0, TODAY).filter((topic) => !topic.pending);
+  const pages = smaller ? [...today, ...topics.slice(TODAY)] : today;
+  const unwritten = Math.min(TODAY, topics.length) - today.length;
   const said = onTheSky(day, shown);
 
   return (
-    <main ref={screen} className="day" data-sky={sky}>
+    // Windows focuses the first thing that takes it when the window opens, and the page
+    // would scroll down to a button. Here it stays at the top, and the arrows work.
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: it is what scrolls
+    <main ref={screen} className="day" data-sky={sky} tabIndex={0}>
       <header ref={top} className="day-top">
         <Rooftop sky={sky} frame={roof} withPigeon={still && home} />
         <div className="day-words">
@@ -76,7 +88,11 @@ export function DayScreen() {
       </nav>
       {topics.length > 0 && (
         <>
-          <section className="day-feed" aria-label={text("day.topics")}>
+          <section
+            className="day-feed"
+            aria-label={text("day.topics")}
+            data-more={unwritten > 0 || undefined}
+          >
             {pages.map((topic: Topic) => (
               <TopicCard
                 key={topic.id}
@@ -89,8 +105,14 @@ export function DayScreen() {
           <footer className="day-end">
             <img src={symbol} alt="" />
             <div>
-              <p className="day-end-title">{text("day.end")}</p>
-              <p>{text("day.end.next")}</p>
+              <p className="day-end-title">{text(unwritten > 0 ? "day.writing" : "day.end")}</p>
+              <p>
+                {unwritten > 0
+                  ? text(unwritten === 1 ? "day.writing.one" : "day.writing.next", {
+                      count: unwritten,
+                    })
+                  : text("day.end.next")}
+              </p>
               {topics.length > TODAY && (
                 <button
                   type="button"
@@ -150,7 +172,9 @@ function Summary({ day, shown, onSendOut }: SummaryProps) {
       <h1 id="summary-title">{text("day.title")}</h1>
       <div className="prose">
         {paragraphs.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
+          <p key={paragraph}>
+            <Marked>{paragraph}</Marked>
+          </p>
         ))}
       </div>
       {borrowed && (
@@ -176,11 +200,9 @@ function Summary({ day, shown, onSendOut }: SummaryProps) {
 }
 
 function progress(day: Day, shown: Day): string {
-  const { sites, visited, told, to_tell: topics } = day;
+  const { sites, visited } = day;
   if (day.wink === "out") {
-    return visited < sites
-      ? text("day.again", { visited, sites })
-      : text("day.again.telling", { told, topics });
+    return visited < sites ? text("day.again", { visited, sites }) : text("day.telling");
   }
   return text("day.read", {
     stories: shown.read.toLocaleString("en"),
@@ -191,10 +213,10 @@ function progress(day: Day, shown: Day): string {
 
 /** What to say while there is no page to read. */
 function onTheSky(day: Day | undefined, shown: Day | undefined) {
-  if (!day || shown?.topics.length) return undefined;
-  const { sites, visited, told, to_tell: topics } = day;
-  if (day.wink === "out" && visited >= sites && topics > 0) {
-    return { title: text("day.telling.title"), line: text("day.telling", { told, topics }) };
+  if (!day || day.wink === "waking" || shown?.topics.length) return undefined;
+  const { sites, visited } = day;
+  if (day.wink === "out" && visited >= sites && day.to_tell > 0) {
+    return { title: text("day.telling.title"), line: text("day.telling") };
   }
   if (day.wink === "out" || day.topics.length) {
     return { title: text("day.out.title"), line: text("day.out", { visited, sites }) };
@@ -209,6 +231,7 @@ function useDelivery(
   still: boolean,
   screen: React.RefObject<HTMLElement | null>,
   roof: React.RefObject<HTMLElement | null>,
+  railing: React.RefObject<HTMLElement | null>,
 ) {
   const [shown, setShown] = useState<Day>();
   const [startsHome, setStartsHome] = useState<boolean>();
@@ -220,44 +243,65 @@ function useDelivery(
   const home = day?.wink === "back" && !sent;
   const leave = useCallback(() => setSent(!still), [still]);
 
+  /** Changes what is on screen. Pages that were not there fly in from the pigeon. */
+  const bring = useCallback(
+    (change: (now: Day | undefined) => Day | undefined) => {
+      carrying.current = new Set(pagesOn(screen.current).map(idOf));
+      setShown(change);
+    },
+    [screen],
+  );
+
   useEffect(() => {
-    if (!day) return;
+    if (!day || day.wink === "waking") return;
     const kept = day.topics.length > 0;
     // Yesterday's pages, or the ones from an hour ago, are there before it goes out.
     if (startsHome === undefined) {
       setStartsHome(kept && day.wink === "back");
       if (kept && day.wink === "back") setShown(withoutLetGo(day));
     } else if (day.wink === "back") {
-      // Pages of this same delivery can still get their words, on slower computers.
-      setShown((now) => (still ? withoutLetGo(day) : now && retold(now, day)));
+      // The summary comes first, and each page as soon as it is written.
+      if (still) setShown(withoutLetGo(day));
+      else bring((now) => now && retold(now, day));
     }
-  }, [day, startsHome, still]);
+  }, [day, startsHome, still, bring]);
 
   const onMoment = useCallback(
     (moment: Moment) => {
       if (moment === "gone") setSent(false);
-      if (moment !== "delivers" || !latest.current) return;
-      const before = screen.current?.querySelectorAll<HTMLElement>("[data-topic]") ?? [];
-      carrying.current = new Set([...before].map((page) => page.dataset.topic ?? ""));
-      setShown(withoutLetGo(latest.current));
+      const brought = latest.current;
+      if (moment === "delivers" && brought) bring(() => withoutLetGo(brought));
     },
-    [screen],
+    [bring],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new pages are on screen
   useLayoutEffect(() => {
     const known = carrying.current;
-    const frame = roof.current?.getBoundingClientRect();
     carrying.current = undefined;
-    if (!known || !frame || !screen.current) return;
-    const pages = [...screen.current.querySelectorAll<HTMLElement>("[data-topic]")];
-    deliver(
-      pages.filter((page) => !known.has(page.dataset.topic ?? "")),
-      { x: frame.left + frame.width * WINGS.x, y: frame.top + frame.height * WINGS.y },
-    );
-  }, [shown, screen, roof]);
+    const pages = pagesOn(screen.current).filter((page) => known && !known.has(idOf(page)));
+    if (!pages.length || !roof.current || !railing.current) return;
+    deliver(pages, wings(roof.current, railing.current));
+    pigeon.gesture("ruffle");
+  }, [shown, screen, roof, railing]);
 
   return { shown, home, startsHome, onMoment, leave };
+}
+
+const pagesOn = (screen: HTMLElement | null) => [
+  ...(screen?.querySelectorAll<HTMLElement>("[data-topic]") ?? []),
+];
+const idOf = (page: HTMLElement) => page.dataset.topic ?? "";
+
+/** Where the pigeon is: on the railing when the rooftop is out of sight. */
+function wings(roof: HTMLElement, railing: HTMLElement): Point {
+  const line = (railing.firstElementChild ?? railing).getBoundingClientRect();
+  if (railing.getBoundingClientRect().top <= 0.5) return { x: line.right - 50, y: line.top };
+  const frame = roof.getBoundingClientRect();
+  return {
+    x: frame.left + frame.width * WINGS.x,
+    y: frame.top + frame.height * WINGS.y,
+  };
 }
 
 /** A page let go stays where it fell until the next delivery, to be brought back. */

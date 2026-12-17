@@ -11,7 +11,9 @@ from wink.news.feeds import Reading
 from wink.news.story import Story
 
 KEEP = timedelta(days=7)
-VERSION = 3  # of the tables. Stories from an older one are fetched again
+# Of the tables and of the way Wink tells the day. Whatever an older one left is fetched and
+# told again, except for what the reader said.
+VERSION = 4
 TABLES = """
 CREATE TABLE IF NOT EXISTS story (
     link TEXT PRIMARY KEY, source TEXT NOT NULL, language TEXT NOT NULL,

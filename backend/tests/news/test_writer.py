@@ -1,5 +1,6 @@
 import asyncio
 import json
+from typing import Any
 
 import httpx2
 import pytest
@@ -20,7 +21,7 @@ SOURCES = [
 ]
 
 
-def answering(*answers: dict[str, str]) -> Model:
+def answering(*answers: dict[str, Any]) -> Model:
     queue = list(answers)
 
     def answer(_: httpx2.Request) -> httpx2.Response:
@@ -52,6 +53,7 @@ def telling(**changes: str) -> dict[str, str]:
         ("It costs $1,500 now.", ["1,500"]),
         ("The plan came from Marcus Webb.", ["Marcus", "Webb"]),
         ("Lumen's phones arrive in the US in March.", []),
+        ("The Chamber of Deputies and Lumen signed a Law.", []),
     ],
 )
 def test_finds_what_is_not_in_the_sources(told: str, strange: list[str]):
@@ -100,40 +102,77 @@ def test_a_brief_true_text_is_better_than_none():
     assert writing.text[0] == "Lumen did it."
 
 
-def test_tells_the_day_from_the_topics():
-    topic = asyncio.run(tell_topic(answering(telling()), SOURCES))
-    day = answering({"first": "Lumen changed.", "second": "Phones last."})
+def test_initials_keep_their_capitals():
+    sources = [("The Wire", "Lumen CEO quits", "The CEO of Lumen quits over AI. She is 40.")]
+    said = telling(title="Lumen ceo quits over ai", happened="She quits.")
 
-    assert asyncio.run(tell_day(day, [topic, topic])) == ["Lumen changed.", "Phones last."]
+    writing = asyncio.run(tell_topic(answering(said | dict(context="Q.", ahead="Q.")), sources))
+
+    assert writing.title == "Lumen CEO quits over AI"
 
 
-def runtime(here: list[str], seconds: float, monkeypatch: pytest.MonkeyPatch):
-    """A runtime with these models, where 60 tokens take this long."""
-    clock = iter(i * seconds for i in range(100))
-    monkeypatch.setattr(model.time, "monotonic", lambda: next(clock))
+def day_of(*stories: str) -> dict[str, Any]:
+    return {
+        f"story_{i}": {"news": news, "more": "it costs more."}
+        for i, news in enumerate(stories, 1)
+    }
 
-    def answer(request: httpx2.Request) -> httpx2.Response:
-        if request.url.path.endswith("/models"):
-            return httpx2.Response(200, json={"data": [{"id": name} for name in here]})
-        return httpx2.Response(200, json={"usage": {"completion_tokens": 60}})
 
-    return httpx2.MockTransport(answer)
+TOPICS = [SOURCES, [("Post", "Tessel shows a battery", "Tessel showed a battery.")]] * 2
+
+
+def test_tells_the_day_two_topics_to_a_paragraph_with_the_news_marked():
+    said = day_of("Lumen *changed*", "tessel showed one.", "Lumen again.", "Tessel again.")
+
+    told = asyncio.run(tell_day(answering(said), TOPICS))
+
+    assert told == [
+        "**Lumen changed.** It costs more. **Tessel showed one.** It costs more.",
+        "**Lumen again.** It costs more. **Tessel again.** It costs more.",
+    ]
+
+
+def test_asks_again_only_for_the_story_that_went_wrong():
+    said = day_of("Lumen changed.", "Then Marcus left.", "Lumen again.", "Tessel again.")
+
+    told = " ".join(asyncio.run(tell_day(answering(said, day_of("Tessel moved.")), TOPICS)))
+
+    assert "Marcus" not in told
+    assert told.index("Lumen changed.") < told.index("Tessel moved.") < told.index("again")
+
+
+def test_one_story_gone_wrong_does_not_cost_the_whole_day():
+    said = day_of("Lumen changed.", "Then Marcus left.", "Lumen again.", "Tessel again.")
+
+    told = asyncio.run(tell_day(answering(said, day_of("Then Marcus left.")), TOPICS))
+
+    assert len(" ".join(told).split("**")) == 7
+
+
+def test_what_is_only_reported_is_not_told_as_a_fact():
+    rumor = [("Post", "Tessel is reportedly closing", "Tessel would close, people say.")]
+    said = day_of("Lumen changed.", "Tessel is closing.", "Lumen again.", "Lumen moved.")
+    again = day_of("Tessel is reportedly closing.")
+
+    told = asyncio.run(tell_day(answering(said, again), [SOURCES, rumor, SOURCES, SOURCES]))
+
+    assert "**Tessel is reportedly closing.**" in told[0]
 
 
 @pytest.mark.parametrize(
-    ("here", "seconds", "chosen"),
+    ("here", "chosen"),
     [
-        (["qwen3.5:2b", "gemma4:e2b"], 1, ["gemma4:e2b"]),
-        (["gemma4:e2b", "gemma4:12b"], 1, ["gemma4:12b", "gemma4:e2b"]),
-        (["gemma4:e2b", "gemma4:12b"], 20, ["gemma4:e2b"]),
-        (["something-huge:70b"], 1, []),
-        ([], 1, []),
+        (["qwen3.5:2b", "gemma4:e2b"], ["gemma4:e2b"]),
+        (["gemma4:e2b", "gemma4:e4b"], ["gemma4:e4b", "gemma4:e2b"]),
+        (["something-huge:70b"], []),
+        ([], []),
     ],
 )
-def test_prefers_the_best_models_that_run_well_here(
-    here: list[str], seconds: float, chosen: list[str], monkeypatch: pytest.MonkeyPatch
-):
-    found = asyncio.run(model.find(transport=runtime(here, seconds, monkeypatch)))
+def test_knows_which_models_are_better(here: list[str], chosen: list[str]):
+    def answer(_: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"data": [{"id": name} for name in here]})
+
+    found = asyncio.run(model.find(transport=httpx2.MockTransport(answer)))
 
     assert [one.name for one in found] == chosen
 

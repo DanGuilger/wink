@@ -36,7 +36,8 @@ pnpm start
 ```
 
 Wink writes with a local model through [Ollama](https://ollama.com/): run
-`ollama pull gemma4:e2b` once. Without it, Wink shows the day in the words of the sites.
+`ollama pull gemma4:e2b` once, or `ollama pull gemma4:e4b` if you have a graphics card
+with 8 GB or more. Without a model, Wink shows the day in the words of the sites.
 
 It opens in its own window, under the sky of whatever time it is. On Linux that
 window needs GTK or Qt with a web engine; without them, Wink opens in your
@@ -45,7 +46,7 @@ browser. A Windows installer comes with `0.1`.
 On Windows, `pnpm package` makes `dist/Wink/Wink.exe`, which opens with a double
 click and needs none of the tools above.
 
-![Wink at dusk: the summary of the day next to the newsprint pigeon on the rooftop, and the first topics below](docs/app.jpg)
+![Wink at dusk: the summary of the day next to the newsprint pigeon on the rooftop, and the first topics below. The news in it is made up](docs/app.jpg)
 
 ## What it stands for
 

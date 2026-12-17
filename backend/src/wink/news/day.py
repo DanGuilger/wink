@@ -43,6 +43,7 @@ class TopicOfTheDay(BaseModel):
     title: str
     glance: str
     text: list[str]  # how it goes on after the glance, told by Wink. Empty without a model
+    pending: bool = False  # whether Wink is about to tell it
     language: str
     sources: int
     latest: datetime

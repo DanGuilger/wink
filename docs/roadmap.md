@@ -57,6 +57,8 @@ Know what happened today, before any model.
 - [x] The day in running text: a summary at the top, and each topic told from beginning
   to end with its sources below. Brought forward from block 3, because without it
   the day was a list of other people's headlines.
+- [x] The summary comes first and each page lands as soon as it is written, instead of
+  all of them at the end ([measured](performance.md#the-news)).
 - [x] The pigeon as a character: it goes out for the news, brings the pages, looks
   where you look and answers what you say.
 - [ ] Wink says when a source stops working, and lets you choose languages.
