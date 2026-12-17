@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections.abc import Sequence
+from contextlib import suppress
 from typing import Any, NamedTuple
 
 from pydantic import BaseModel
@@ -10,6 +11,7 @@ from pydantic import BaseModel
 from wink.news.common_words import WITHOUT_SPACES
 from wink.news.known_names import in_english
 from wink.news.model import Model, NoAnswer
+from wink.news.sentences import END
 
 SOURCE_WORDS = 330  # of each site: the facts come first in a news story
 DAY_SOURCES = 2  # of each topic, for the summary of the day
@@ -17,6 +19,7 @@ DAY_WORDS = 170  # with fewer, small models mix up who did what
 ENOUGH_OF_THE_DAY = 0.75  # of the topics. One that went wrong is left to its page
 TRIES = 2
 UNCONFIRMED = " (not confirmed: say that it is reported, and by whom)"
+CHECK_AT_ONCE = 8  # sentences
 SHORTEST = 34  # words of the first paragraph: less than this says too little on a page
 
 VOICE = """\
@@ -33,6 +36,13 @@ marks, no greetings, no hype.
 people, companies and products. When a name is written in another alphabet, use the one it is \
 known by in English. "Sancionar uma lei" is to sign a law.
 - Say in which country it happened when it is not obvious."""
+
+
+CHECK = """\
+You check sentences against news sources. A sentence is supported when everything it says is \
+stated in the sources or follows directly from them. It is not supported when it changes who \
+did what, to whom or with what, adds a fact, states as certain what the sources only report, \
+or gives a wrong number, date, place or cause. Different wording is fine."""
 
 
 class Account(NamedTuple):
@@ -96,6 +106,7 @@ ahead: 35 to 55 words. What it changes for ordinary people, and what comes next 
 sources say it."""
 
     best: Writing | None = None
+    fewest = 0
     for _ in range(TRIES):
         answer = await model.fill(VOICE, request, TOPIC, longest=600)
         writing = Writing(
@@ -106,12 +117,25 @@ sources say it."""
             ". ".join([writing.title, *writing.text]), material, ordinary
         ):
             continue
-        if len(writing.text[0].split()) >= SHORTEST:
+        found = [f"{writing.title}.", *END.split(" ".join(writing.text))]
+        wrong = await _unsupported(model, material, found)
+        if not wrong and len(writing.text[0].split()) >= SHORTEST:
             return writing
-        best = writing
-    if best:
+        if best is None or len(wrong) < fewest:
+            best, fewest = _without({found[i] for i in wrong}, writing), len(wrong)
+    if best and best.title and best.text[0]:
         return best
     raise NoAnswer("The model kept adding things that are not in the sources")
+
+
+def _without(wrong: set[str], writing: Writing) -> Writing:
+    """What is left when the sentences nobody can vouch for are taken out."""
+    title = "" if f"{writing.title}." in wrong else writing.title
+    kept = [
+        " ".join(sentence for sentence in END.split(part) if sentence not in wrong)
+        for part in writing.text
+    ]
+    return Writing(title=title, text=[part for part in kept if part] or [""])
 
 
 async def tell_day(
@@ -124,16 +148,24 @@ async def tell_day(
     `topics` are the sources of each topic, the biggest first. Each one starts with a short
     sentence between double asterisks: the news itself. The rest goes on from there.
     """
+    told = await tell_each(model, topics, ordinary)
+    if len(told) < len(topics) * ENOUGH_OF_THE_DAY:
+        raise NoAnswer("The model kept adding things that are not in the stories")
+    stories = [told[i] for i in sorted(told)]
+    return [" ".join(stories[i : i + 2]) for i in range(0, len(stories), 2)]
+
+
+async def tell_each(
+    model: Model, topics: Sequence[Sequence[Account]], ordinary: frozenset[str]
+) -> dict[int, str]:
+    """The stories that came out right, by the place of their topic."""
     told: dict[int, str] = {}
     for _ in range(TRIES):  # the second time, only what went wrong
         missing = [i for i in range(len(topics)) if i not in told]
         if missing:
             stories = await _tell_stories(model, [topics[i] for i in missing], ordinary)
             told |= {i: story for i, story in zip(missing, stories, strict=True) if story}
-    if len(told) < len(topics) * ENOUGH_OF_THE_DAY:
-        raise NoAnswer("The model kept adding things that are not in the stories")
-    stories = [told[i] for i in sorted(told)]
-    return [" ".join(stories[i : i + 2]) for i in range(0, len(stories), 2)]
+    return told
 
 
 async def _tell_stories(
@@ -158,14 +190,40 @@ They will be read one after the other as running text. Every sentence carries a 
 comment on the day or on trends."""
 
     answer = await model.fill(VOICE, request, form, longest=130 * len(topics))
-    stories: list[str] = []
+    stories: list[list[str]] = []  # each one as its sentences
     for name, sources in zip(form["properties"], topics, strict=True):
         news, more = (_sentence(_clean(answer[name][part])) for part in ("news", "more"))
         unfair = _unconfirmed(sources) and not SAYS_WHO.search(news)
         usual = ordinary if _translated(sources) else frozenset[str]()
         wrong = unfair or not news or invented(f"{news} {more}", material, usual)
-        stories.append("" if wrong else f"**{news}** {more}".strip())
-    return stories
+        stories.append([] if wrong else [news, *END.split(more)])
+    asked = [(i, sentence) for i, story in enumerate(stories) for sentence in story]
+    doubts = await _unsupported(model, material, [f"(story {i + 1}) {s}" for i, s in asked])
+    wrong = {asked[i] for i in doubts}
+    return [
+        f"**{story[0]}** {' '.join(s for s in story[1:] if (i, s) not in wrong)}".strip()
+        if story and (i, story[0]) not in wrong
+        else ""
+        for i, story in enumerate(stories)
+    ]
+
+
+async def _unsupported(model: Model, material: str, sentences: Sequence[str]) -> set[int]:
+    """The places of the sentences that the sources do not support, read once more.
+
+    Small models write a swapped role now and then, and see it when asked about it alone.
+    """
+    wrong: set[int] = set()
+    for start in range(0, len(sentences), CHECK_AT_ONCE):
+        part = sentences[start : start + CHECK_AT_ONCE]
+        names = [f"sentence_{i}" for i in range(1, len(part) + 1)]
+        listed = "\n".join(f"SENTENCE {i}: {text}" for i, text in enumerate(part, 1))
+        request = f"{material}\n\n{listed}\n\nFor each sentence, say whether it is supported."
+        form = _form(**{name: {"type": "boolean"} for name in names})
+        with suppress(NoAnswer):  # then there is only the check of names and numbers
+            answer = await model.fill(CHECK, request, form, longest=20 * len(part) + 20)
+            wrong |= {start + i for i, name in enumerate(names) if answer.get(name) is False}
+    return wrong
 
 
 def _sentence(text: str) -> str:
