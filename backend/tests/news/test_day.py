@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from wink.news.day import tell
+from wink.news.day import biggest, gather, tell
 from wink.news.promotions import is_promotion
 from wink.news.reader import Reader
 from wink.news.sentences import GLANCE_WORDS, glance
@@ -22,8 +22,14 @@ def story(source: str, title: str, summary: str = "", hours: float = 1) -> Story
     return Story(link, source, language, title, summary, NOW - timedelta(hours=hours))
 
 
-def day(*stories: Story, interests: dict[str, bool] | None = None, reader: Reader = READER):
-    return tell(stories, SOURCES, reader, interests or {}, NOW)
+def day(
+    *stories: Story,
+    interests: dict[str, bool] | None = None,
+    reader: Reader = READER,
+    kinds: dict[str, str] | None = None,
+):
+    topics = biggest(gather(stories, SOURCES, NOW), SOURCES, reader, NOW, kinds or {})
+    return tell(topics, SOURCES, reader, interests or {})
 
 
 SKYDIVE = [
@@ -82,6 +88,19 @@ def test_what_happens_where_the_reader_lives_weighs_more():
     brazilian = day(*stories, reader=Reader(("en", "pt"), "BR"))
     assert brazilian[0].title.startswith("Governo")
     assert len(brazilian) == 2
+
+
+def test_a_law_comes_before_a_beta_that_more_sites_tell():
+    stories = [
+        story("a", "Phone system beta adds image search"),
+        story("b", "Beta of the phone system brings image search"),
+        story("c", "Norvia passes its law on robots"),
+    ]
+    plain = day(*stories)
+    assert [topic.sources for topic in plain] == [2, 1]
+
+    kinds = {plain[0].id: "small_update", plain[1].id: "law_or_government"}
+    assert [topic.sources for topic in day(*stories, kinds=kinds)] == [1, 2]
 
 
 def test_a_language_the_reader_does_not_know_is_only_a_source():

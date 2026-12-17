@@ -198,7 +198,7 @@ class FakeModel(Model):
         return {
             name: dict.fromkeys(field["properties"], self.says)
             if field["type"] == "object"
-            else self.says
+            else field.get("enum", [self.says])[0]
             for name, field in form["properties"].items()
         }
 
@@ -297,7 +297,7 @@ def test_comes_back_with_the_day_before_every_page_is_told(
 
     class SlowWithPages(FakeModel):
         async def fill(self, *request: Any, **options: Any) -> dict[str, Any]:
-            if "story_1" not in request[2]["properties"]:
+            if "title" in request[2]["properties"]:
                 await may_write.wait()
             return await super().fill(*request, **options)
 

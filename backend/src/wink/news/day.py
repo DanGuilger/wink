@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 from pydantic import BaseModel
 
+from wink.news.kinds import matters
 from wink.news.promotions import is_promotion
 from wink.news.reader import Reader
 from wink.news.sentences import ENOUGH_WORDS, glance
@@ -18,6 +19,7 @@ WINDOW = timedelta(hours=48)  # stories that can belong to a topic
 TODAY = timedelta(hours=26)  # a topic nobody told in this long is over
 HALF_LIFE = 16.0  # hours for a topic to matter half as much
 TOPICS = 40
+NO_KINDS: Mapping[str, str] = {}
 # A story that all the sites of the reader's country tell weighs as if this many more told it.
 # The last number keeps a country with only a site or two from shouting.
 HOME = 100.0
@@ -57,20 +59,42 @@ class TopicOfTheDay(BaseModel):
     tellings: list[Telling]
 
 
-def tell(
-    stories: Sequence[Story],
+def gather(
+    stories: Sequence[Story], sources: Mapping[str, Source], now: datetime
+) -> list[Topic]:
+    """What happened in the last day, in no order."""
+    news = [s for s in stories if s.source in sources and not is_promotion(s.title)]
+    return [topic for topic in group(news) if now - topic.latest < TODAY]
+
+
+def biggest(
+    topics: Sequence[Topic],
     sources: Mapping[str, Source],
     reader: Reader,
-    interests: Mapping[str, bool],
     now: datetime,
-) -> list[TopicOfTheDay]:
-    """Read everywhere, with a little more ear for what happens where the reader lives."""
+    kinds: Mapping[str, str] = NO_KINDS,
+) -> list[Topic]:
+    """What matters most first, with a little more ear for where the reader lives.
+
+    `kinds` are the ones already known, by the id of the topic.
+    """
     home = frozenset(
         s.id for s in sources.values() if s.country and s.country == reader.country
     )
-    news = [s for s in stories if s.source in sources and not is_promotion(s.title)]
-    topics = [topic for topic in group(news) if now - topic.latest < TODAY]
-    topics.sort(key=lambda topic: -importance(topic, now, home))
+
+    def weight(topic: Topic) -> float:
+        return importance(topic, now, home) * matters(kinds.get(topic_id(topic)))
+
+    return sorted(topics, key=weight, reverse=True)
+
+
+def tell(
+    topics: Sequence[Topic],
+    sources: Mapping[str, Source],
+    reader: Reader,
+    interests: Mapping[str, bool],
+) -> list[TopicOfTheDay]:
+    """The first topics, as the interface shows them."""
     return [_tell(topic, sources, reader, interests) for topic in topics[:TOPICS]]
 
 

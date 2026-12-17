@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS source (
 CREATE TABLE IF NOT EXISTS writing (
     topic TEXT PRIMARY KEY, sites INTEGER NOT NULL, written TEXT NOT NULL, text TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS kind (
+    topic TEXT PRIMARY KEY, kind TEXT NOT NULL, written TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS choice (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS interest (
     link TEXT PRIMARY KEY, interested INTEGER NOT NULL, said TEXT NOT NULL
@@ -91,6 +94,7 @@ class Store:
         with self._lock, self._base as base:
             base.execute("DELETE FROM story WHERE published < ?", (limit,))
             base.execute("DELETE FROM writing WHERE written < ?", (limit,))
+            base.execute("DELETE FROM kind WHERE written < ?", (limit,))
 
     def stamps(self) -> dict[str, tuple[str, str]]:
         return {
@@ -151,6 +155,18 @@ class Store:
     def choose(self, name: str, value: str) -> None:
         with self._lock, self._base as base:
             base.execute("INSERT OR REPLACE INTO choice VALUES (?, ?)", (name, value))
+
+    def kinds(self) -> dict[str, str]:
+        """What kind of news each topic is, as far as it is known."""
+        return {topic: kind for topic, kind in self._all("SELECT topic, kind FROM kind")}
+
+    def keep_kinds(self, kinds: Mapping[str, str]) -> None:
+        now = datetime.now(UTC).isoformat()
+        with self._lock, self._base as base:
+            base.executemany(
+                "INSERT OR REPLACE INTO kind VALUES (?, ?, ?)",
+                [(topic, kind, now) for topic, kind in kinds.items()],
+            )
 
     def writings(self) -> dict[str, tuple[int, str]]:
         """What Wink already told, by topic: how many sites there were, and the text."""

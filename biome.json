@@ -5,6 +5,8 @@
     "includes": [
       "**",
       "!**/*.md",
+      "!.release-please-manifest.json",
+      "!backend/evaluation",
       "!studio/logo/facets.json",
       "!studio/logo/word.json",
       "!frontend/src/pigeon/pigeon.json",

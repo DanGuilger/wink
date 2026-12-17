@@ -66,7 +66,13 @@ const STORIES: Record<string, [title: string, summary: string][]> = {
 };
 
 /** A made-up model, which answers at once and only repeats what it was given. */
-function tell(request: string): Record<string, string | Record<string, string>> {
+function tell(request: string): Record<string, boolean | string | Record<string, string>> {
+  const kinds = request.match(/^TOPIC \d+/gm);
+  if (kinds) return Object.fromEntries(kinds.map((_, i) => [`topic_${i + 1}`, "business"]));
+  const sentences = request.match(/^SENTENCE \d+/gm);
+  if (sentences) {
+    return Object.fromEntries(sentences.map((_, i) => [`sentence_${i + 1}`, true]));
+  }
   if (request.includes("SOURCE 1")) {
     const told = request
       .split("\n\nTell this story")[0]
