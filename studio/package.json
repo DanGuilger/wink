@@ -6,6 +6,6 @@
     "sheets": "node sheets/draw.js"
   },
   "devDependencies": {
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.1"
   }
 }
